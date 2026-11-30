@@ -17,8 +17,8 @@ class ParticipantReportController extends Controller
     public function index(Request $request)
     {
         $programs = Program::orderBy('name')->get();
-        $waves = Wave::orderBy('name')->get(); 
-        
+        $waves = Wave::orderBy('name')->get();
+
         /* 
         |-------------------------------------------------------------------------- 
         | CLASSROOM 
@@ -40,8 +40,8 @@ class ParticipantReportController extends Controller
             });
         }
 
-        $classrooms = $classroomQuery->orderBy('name')->get(); 
-        
+        $classrooms = $classroomQuery->orderBy('name')->get();
+
         /* 
         |-------------------------------------------------------------------------- 
         | PARTICIPANTS 
@@ -53,8 +53,8 @@ class ParticipantReportController extends Controller
             $participants->whereHas('participantWaveProgram.waveProgram', function ($q) use ($request) {
                 $q->where('program_id', $request->program_id);
             });
-        } 
-        
+        }
+
         /* 
         |-------------------------------------------------------------------------- 
         | FILTER GELOMBANG 
@@ -65,8 +65,8 @@ class ParticipantReportController extends Controller
             $participants->whereHas('classroom.waveProgram', function ($q) use ($request) {
                 $q->where('wave_id', $request->wave_id);
             });
-        } 
-        
+        }
+
         /* 
         |-------------------------------------------------------------------------- 
         | FILTER KELAS 
@@ -75,8 +75,8 @@ class ParticipantReportController extends Controller
 
         if ($request->filled('classroom_id')) {
             $participants->where('classroom_id', $request->classroom_id);
-        } 
-        
+        }
+
         /* 
         |-------------------------------------------------------------------------- 
         | FILTER STATUS 
@@ -87,16 +87,16 @@ class ParticipantReportController extends Controller
             $participants->whereHas('participantWaveProgram', function ($q) use ($request) {
                 $q->where('status', $request->status);
             });
-        } 
-        
+        }
+
         /* 
         |-------------------------------------------------------------------------- 
         | GET PARTICIPANTS 
         |-------------------------------------------------------------------------- 
         */
 
-        $participants = $participants->orderBy('id')->get(); 
-        
+        $participants = $participants->orderBy('id')->get();
+
         /* 
         |-------------------------------------------------------------------------- 
         | STATISTICS 
@@ -112,17 +112,27 @@ class ParticipantReportController extends Controller
         })->count();
         $totalInactive = $participants->filter(function ($item) {
             return optional($item->participantWaveProgram)->status == 'Nonaktif';
-        })->count(); 
-        
+        })->count();
+
         /* 
         |-------------------------------------------------------------------------- 
         | VIEW 
         |-------------------------------------------------------------------------- 
         */
 
-        return view('reports.participants.index', 
-        compact('programs', 'waves', 'classrooms', 'participants', 'totalParticipant', 'totalActive', 'totalGraduate', 'totalInactive'
-        ));
+        return view(
+            'reports.participants.index',
+            compact(
+                'programs',
+                'waves',
+                'classrooms',
+                'participants',
+                'totalParticipant',
+                'totalActive',
+                'totalGraduate',
+                'totalInactive'
+            )
+        );
     }
 
     public function exportExcel(Request $request)
@@ -133,42 +143,76 @@ class ParticipantReportController extends Controller
         );
     }
 
+
     public function exportPdf(Request $request)
     {
-        $query = ParticipantClassroom::with([
-            'participantWaveProgram.participant.user',
-            'participantWaveProgram.waveProgram.program',
-            'classroom.waveProgram.wave',
-        ]);
+        $query = ParticipantClassroom::query()
+            ->select([
+                'id',
+                'participant_wave_program_id',
+                'classroom_id',
+            ])
+            ->with([
+                // Data program peserta
+                'participantWaveProgram:id,participant_id,wave_program_id,status',
 
-        // Filter Program
+                // Data identitas peserta
+                'participantWaveProgram.participant:id,user_id,nik,gender,birth_place,birth_date,education,job',
+
+                // Nama dan nomor HP
+                'participantWaveProgram.participant.user:id,name,phone',
+
+                // Program dan gelombang
+                'participantWaveProgram.waveProgram:id,program_id,wave_id',
+                'participantWaveProgram.waveProgram.program:id,name',
+
+                // Data kelas dan gelombang kelas
+                'classroom:id,wave_program_id,name',
+                'classroom.waveProgram:id,wave_id',
+                'classroom.waveProgram.wave:id,name',
+            ]);
+
+        // FILTER PROGRAM
         if ($request->filled('program_id')) {
-            $query->whereHas('participantWaveProgram.waveProgram', function ($q) use ($request) {
-                $q->where('program_id', $request->program_id);
-            });
+            $query->whereHas(
+                'participantWaveProgram.waveProgram',
+                function ($q) use ($request) {
+                    $q->where('program_id', $request->program_id);
+                }
+            );
         }
 
-        // Filter Gelombang
+        // FILTER GELOMBANG
         if ($request->filled('wave_id')) {
-            $query->whereHas('classroom.waveProgram', function ($q) use ($request) {
-                $q->where('wave_id', $request->wave_id);
-            });
+            $query->whereHas(
+                'classroom.waveProgram',
+                function ($q) use ($request) {
+                    $q->where('wave_id', $request->wave_id);
+                }
+            );
         }
 
-        // Filter Kelas
+        // FILTER KELAS
         if ($request->filled('classroom_id')) {
             $query->where('classroom_id', $request->classroom_id);
         }
 
-        // Filter Status
+        // FILTER STATUS
         if ($request->filled('status')) {
-            $query->whereHas('participantWaveProgram', function ($q) use ($request) {
-                $q->where('status', $request->status);
-            });
+            $query->whereHas(
+                'participantWaveProgram',
+                function ($q) use ($request) {
+                    $q->where('status', $request->status);
+                }
+            );
         }
 
-        $participants = $query->get();
+        // AMBIL DATA PESERTA
+        $participants = $query
+            ->orderBy('id')
+            ->get();
 
+        // INFORMASI FILTER
         $program = $request->filled('program_id')
             ? Program::find($request->program_id)
             : null;
@@ -181,6 +225,7 @@ class ParticipantReportController extends Controller
             ? Classroom::find($request->classroom_id)
             : null;
 
+        // GENERATE PDF
         $pdf = Pdf::loadView(
             'reports.participants.pdf',
             compact(

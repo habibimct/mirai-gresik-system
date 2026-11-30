@@ -748,6 +748,15 @@
                     }
                 }
 
+                // Deteksi perubahan pilihan program (checkbox dibuat melalui AJAX)
+                $(document).on(
+                    'change',
+                    '#program-list input[name="wave_programs[]"]',
+                    function() {
+                        updateSaveButton();
+                    }
+                );
+
                 function loadPrograms(waveId, waveName) {
 
                     saveButton.prop('disabled', true);
@@ -831,8 +840,7 @@
             `;
 
                         const selectedIds = String(waveId) === String(oldWaveId) ?
-                            oldSelectedPrograms :
-                            [];
+                            oldSelectedPrograms : [];
 
                         data.forEach(function(item) {
 

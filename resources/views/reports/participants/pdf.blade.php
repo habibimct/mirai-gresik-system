@@ -472,7 +472,7 @@
                     {{-- Jenis Kelamin --}}
 
                     <td class="text-center">
-                        {{ $participant->gender_label ?: '-' }}
+                        {{ $participant->gender ?: '-' }}
                     </td>
 
 

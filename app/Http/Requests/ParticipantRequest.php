@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Participant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,13 +15,30 @@ class ParticipantRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $allowedStatuses = [
+            'Aktif',
+            'Menunggu Berangkat',
+            'Sudah Berangkat',
+            'Nonaktif',
+            'Keluar',
+        ];
 
+        // Pertahankan status lama peserta ketika sedang mengedit.
+        $participant = $this->route('participant');
+
+        if (
+            $participant instanceof Participant &&
+            !empty($participant->status)
+        ) {
+            $allowedStatuses[] = $participant->status;
+        }
+
+        return [
             /*
-            |--------------------------------------------------------------------------
-            | DATA USER
-            |--------------------------------------------------------------------------
-            */
+        |--------------------------------------------------------------------------
+        | DATA USER
+        |--------------------------------------------------------------------------
+        */
 
             'name' => [
                 'required',
@@ -33,10 +51,9 @@ class ParticipantRequest extends FormRequest
                 'required',
                 'email',
                 'max:100',
-                Rule::unique('users', 'email')
-                    ->ignore(
-                        $this->route('participant')?->user_id
-                    ),
+                Rule::unique('users', 'email')->ignore(
+                    $this->route('participant')?->user_id
+                ),
             ],
 
             'phone' => [
@@ -47,12 +64,11 @@ class ParticipantRequest extends FormRequest
                 'regex:/^[0-9+\-\s]+$/',
             ],
 
-
             /*
-            |--------------------------------------------------------------------------
-            | DATA PESERTA
-            |--------------------------------------------------------------------------
-            */
+        |--------------------------------------------------------------------------
+        | DATA PESERTA
+        |--------------------------------------------------------------------------
+        */
 
             'nik' => [
                 'nullable',
@@ -102,6 +118,13 @@ class ParticipantRequest extends FormRequest
                 'required',
                 'string',
                 'max:50',
+                Rule::in(array_unique($allowedStatuses)),
+            ],
+
+            'language_abilities' => [
+                'nullable',
+                'string',
+                'max:5000',
             ],
         ];
     }
@@ -201,6 +224,15 @@ class ParticipantRequest extends FormRequest
 
             'status.max' =>
             'Status maksimal 50 karakter.',
+
+            'status.in' =>
+            'Status peserta tidak valid.',
+
+            'language_abilities.string' =>
+            'Kemampuan bahasa harus berupa teks.',
+
+            'language_abilities.max' =>
+            'Keterangan kemampuan bahasa maksimal 5000 karakter.',
         ];
     }
 }

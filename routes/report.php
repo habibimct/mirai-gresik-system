@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ParticipantReportController;
 use App\Http\Controllers\AcademicReportController;
 use App\Http\Controllers\FinanceReportController;
+use App\Http\Controllers\ReportDashboardController;
 
 Route::middleware([
     'auth',
@@ -61,32 +62,32 @@ Route::middleware([
         )->name('academics.export-excel');
 
         Route::get(
-            '/reports/academics/attendance/export-excel',
+            '/academics/attendance/export-excel',
             [AcademicReportController::class, 'exportAttendanceExcel']
         )->name('academics.attendance.export-excel');
 
         Route::get(
-            '/reports/academics/attendance/export-pdf',
+            '/academics/attendance/export-pdf',
             [AcademicReportController::class, 'exportAttendancePdf']
         )->name('academics.attendance.export-pdf');
 
         Route::get(
-            '/reports/academics/score/export-excel',
+            '/academics/score/export-excel',
             [AcademicReportController::class, 'exportScoreExcel']
         )->name('academics.score.export-excel');
 
         Route::get(
-            '/reports/academics/score/export-pdf',
+            '/academics/score/export-pdf',
             [AcademicReportController::class, 'exportScorePdf']
         )->name('academics.score.export-pdf');
 
         Route::get(
-            '/reports/academics/attitude/export-excel',
+            '/academics/attitude/export-excel',
             [AcademicReportController::class, 'exportAttitudeExcel']
         )->name('academics.attitude.export-excel');
 
         Route::get(
-            '/reports/academics/attitude/export-pdf',
+            '/academics/attitude/export-pdf',
             [AcademicReportController::class, 'exportAttitudePdf']
         )->name('academics.attitude.export-pdf');
 
@@ -130,4 +131,24 @@ Route::middleware([
             '/finances/classrooms',
             [FinanceReportController::class, 'getClassrooms']
         )->name('finances.classrooms');
+    });
+
+
+Route::middleware([
+    'auth',
+    'role:Super Admin|Admin|Bendahara',
+])
+    ->prefix('reports')
+    ->name('reports.')
+    ->group(function () {
+
+        Route::get(
+            '/overview',
+            [ReportDashboardController::class, 'index']
+        )->name('overview');
+
+        Route::get(
+            '/overview/export-pdf',
+            [ReportDashboardController::class, 'exportPdf']
+        )->name('overview.export-pdf');
     });

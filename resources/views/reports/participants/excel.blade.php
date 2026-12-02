@@ -1,7 +1,7 @@
 <table>
 
     <tr>
-        <td colspan="14" align="center">
+        <td colspan="15" align="center">
             <strong style="font-size:18px">
                 LPK MIRAI GRESIK
             </strong>
@@ -9,7 +9,7 @@
     </tr>
 
     <tr>
-        <td colspan="14" align="center">
+        <td colspan="15" align="center">
             <strong style="font-size:15px">
                 LAPORAN DATA PESERTA
             </strong>
@@ -18,10 +18,10 @@
 
     <tr>
 
-        <td colspan="14" align="center">
+        <td colspan="15" align="center">
 
             Nomor :
-            LP/{{ now()->format('Ym') }}/{{ str_pad($participants->count(), 4, '0', STR_PAD_LEFT) }}
+            LP/{{ now()->format('Ym') }}/{{ str_pad($total, 4, '0', STR_PAD_LEFT) }}
 
         </td>
 
@@ -83,6 +83,7 @@
             <th>Tanggal Lahir</th>
             <th>Pendidikan</th>
             <th>Pekerjaan</th>
+            <th>Kemampuan Bahasa</th>
             <th>Program</th>
             <th>Gelombang</th>
             <th>Kelas</th>
@@ -93,36 +94,49 @@
     <tbody>
         @foreach ($participants as $p)
             @php
-                $participant = $p->participantWaveProgram->participant;
+                $participant = $p;
                 $user = $participant->user;
+
+                $programNames = $participant->participantWavePrograms
+                    ->map(fn ($registration) => $registration->waveProgram?->program?->name)
+                    ->filter()->unique()->implode(', ');
+
+                $waveNames = $participant->participantWavePrograms
+                    ->map(fn ($registration) => $registration->waveProgram?->wave?->name)
+                    ->filter()->unique()->implode(', ');
+
+                $classNames = $participant->participantClassrooms
+                    ->map(fn ($enrollment) => $enrollment->classroom?->name)
+                    ->filter()->unique()->implode(', ');
             @endphp
 
             <tr>
                 <td>{{ $loop->iteration }}</td>
-                <td>{{ $user->name }}</td>
-                <td>{{ $user->email }}</td>
-                <td>{{ $user->phone }}</td>
-                <td>{{ $participant->nik }}</td>
+                <td>{{ $user?->name }}</td>
+                <td>{{ $user?->email }}</td>
+                <td>{{ $user?->phone }}</td>
+                <td>{{ $participant?->nik }}</td>
                 <td>
-                    {{ $participant->gender == 'L' ? 'Laki-laki' : ($participant->gender == 'P' ? 'Perempuan' : '-') }}
+                    {{ $participant?->gender == 'L' ? 'Laki-laki' : ($participant?->gender == 'P' ? 'Perempuan' : '-') }}
                 </td>
-                <td>{{ $participant->birth_place }}</td>
+                <td>{{ $participant?->birth_place }}</td>
                 <td>
-                    {{ $participant->birth_date }}
+                    {{ $participant?->birth_date }}
                 </td>
-                <td>{{ $participant->education }}</td>
-                <td>{{ $participant->job }}</td>
+                <td>{{ $participant?->education }}</td>
+                <td>{{ $participant?->job }}</td>
+                <td>{{ $participant?->language_abilities }}</td>
                 <td>
-                    {{ $p->participantWaveProgram->waveProgram->program->name }}
-                </td>
-                <td>
-                    {{ $p->classroom->waveProgram->wave->name }}
+                    {{ $programNames ?: '-' }}
                 </td>
                 <td>
-                    {{ $p->classroom->name }}
+                    {{ $waveNames ?: '-' }}
                 </td>
                 <td>
-                    {{ $p->participantWaveProgram->status }}
+                    {{ $classNames ?: '-' }}
+                </td>
+                <td>
+                    {{ $participant?->status }}
                 </td>
             </tr>
         @endforeach
@@ -133,9 +147,14 @@
     <tr>
         <td>
             <strong>
-                Total Peserta :
-                {{ $participants->count() }}
+                Total Peserta Unik :
+                {{ $total }}
             </strong>
+        </td>
+    </tr>
+    <tr>
+        <td>
+            <strong>Jumlah baris peserta : {{ $participants->count() }}</strong>
         </td>
     </tr>
 </table>
@@ -151,21 +170,14 @@
         <td>Total Peserta</td>
         <td>: {{ $total }}</td>
     </tr>
-    <tr>
-        <td></td>
-        <td>Peserta Aktif</td>
-        <td>: {{ $totalActive }}</td>
-    </tr>
-    <tr>
-        <td></td>
-        <td>Peserta Lulus</td>
-        <td>: {{ $totalGraduate }}</td>
-    </tr>
-    <tr>
-        <td></td>
-        <td>Peserta Nonaktif</td>
-        <td>: {{ $totalInactive }}</td>
-    </tr>
+    <tr><td></td><td>Peserta Aktif</td><td>: {{ $totalActive }}</td></tr>
+    <tr><td></td><td>Menunggu Berangkat</td><td>: {{ $totalWaiting }}</td></tr>
+    <tr><td></td><td>Sudah Berangkat</td><td>: {{ $totalDeparted }}</td></tr>
+    <tr><td></td><td>Peserta Nonaktif</td><td>: {{ $totalInactive }}</td></tr>
+    <tr><td></td><td>Peserta Keluar</td><td>: {{ $totalExited }}</td></tr>
+    @if ($totalLegacyGraduate > 0)
+        <tr><td></td><td>Lulus (Data Lama)</td><td>: {{ $totalLegacyGraduate }}</td></tr>
+    @endif
 </table>
 
 <table width="100%">

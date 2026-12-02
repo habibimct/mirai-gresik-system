@@ -18,67 +18,71 @@ class ParticipantController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Participant::with('user');
+        $query = Participant::with('user')
+            ->withExists('participantClassrooms');
 
-        $participants = $query
-            ->withExists('participantClassrooms')
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
-      
         // Pencarian
         if ($request->filled('search')) {
-
             $search = $request->search;
 
             $query->where(function ($q) use ($search) {
-
                 $q->where('nik', 'like', "%{$search}%")
                     ->orWhereHas('user', function ($user) use ($search) {
-
                         $user->where('name', 'like', "%{$search}%")
                             ->orWhere('email', 'like', "%{$search}%");
                     });
             });
         }
 
-
         // Filter status
         if ($request->filled('status')) {
-
-            $query->where(
-                'status',
-                $request->status
-            );
+            $query->where('status', $request->status);
         }
 
+        // Statistik status peserta
+        $totalAktif = Participant::where('status', 'Aktif')->count();
 
-        // Statistik
-        $totalAktif = Participant::where(
+        $totalMenungguBerangkat = Participant::where(
             'status',
-            'Aktif'
+            'Menunggu Berangkat'
         )->count();
 
+        $totalSudahBerangkat = Participant::where(
+            'status',
+            'Sudah Berangkat'
+        )->count();
 
         $totalNonaktif = Participant::where(
             'status',
-            '!=',
-            'Aktif'
+            'Nonaktif'
         )->count();
 
+        $totalKeluar = Participant::where(
+            'status',
+            'Keluar'
+        )->count();
+
+        // Data lama dengan status Lulus
+        $totalLulusLegacy = Participant::where(
+            'status',
+            'Lulus'
+        )->count();
 
         $participants = $query
             ->latest()
             ->paginate(10)
             ->withQueryString();
 
-
         return view(
             'participants.index',
             compact(
                 'participants',
                 'totalAktif',
-                'totalNonaktif'
+                'totalMenungguBerangkat',
+                'totalSudahBerangkat',
+                'totalNonaktif',
+                'totalKeluar',
+                'totalLulusLegacy'
             )
         );
     }
@@ -140,6 +144,7 @@ class ParticipantController extends Controller
                 'education' => $request->education,
                 'job' => $request->job,
                 'status' => $request->status,
+                'language_abilities' => $request->language_abilities,
 
             ]);
         });
@@ -190,20 +195,14 @@ class ParticipantController extends Controller
         $participant->update([
 
             'nik' => $request->nik,
-
             'gender' => $request->gender,
-
             'birth_place' => $request->birth_place,
-
             'birth_date' => $request->birth_date,
-
             'address' => $request->address,
-
             'education' => $request->education,
-
             'job' => $request->job,
-
             'status' => $request->status,
+            'language_abilities' => $request->language_abilities,
 
         ]);
 

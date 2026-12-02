@@ -455,6 +455,17 @@ return [
             'submenu' => [
 
                 [
+                    'text' => 'Ringkasan Keseluruhan',
+                    'route' => 'reports.overview',
+                    'icon' => 'fas fa-tachometer-alt',
+                    'role' => [
+                        'Super Admin',
+                        'Admin',
+                        'Bendahara',
+                    ],
+                ],
+
+                [
                     'text' => 'Laporan Peserta',
                     'route' => 'reports.participants.index',
                     'icon' => 'fas fa-users',

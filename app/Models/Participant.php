@@ -14,26 +14,18 @@ class Participant extends Model
     protected $fillable = [
 
         'user_id',
-
         'program_id',
-
         'wave_id',
-
         'nik',
-
         'gender',
-
         'birth_place',
-
         'birth_date',
-
         'address',
-
         'education',
-
         'job',
-
         'status',
+        'status',
+        'language_abilities',
 
     ];
 

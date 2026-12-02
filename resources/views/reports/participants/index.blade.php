@@ -87,7 +87,7 @@
                             <option value="{{ $classroom->id }}" @selected(request('classroom_id') == $classroom->id)>
                                 {{ $classroom->name }}
                                 @if ($classroom->waveProgram?->wave)
-                                    — {{ $classroom->waveProgram->wave->name }}
+                                    â€” {{ $classroom->waveProgram->wave->name }}
                                 @endif
                             </option>
                         @endforeach
@@ -106,17 +106,18 @@
                             Semua Status
                         </option>
 
-                        <option value="Aktif" @selected(request('status') == 'Aktif')>
-                            Aktif
-                        </option>
-
-                        <option value="Nonaktif" @selected(request('status') == 'Nonaktif')>
-                            Nonaktif
-                        </option>
-
-                        <option value="Lulus" @selected(request('status') == 'Lulus')>
-                            Lulus
-                        </option>
+                        @foreach ([
+                            'Aktif',
+                            'Menunggu Berangkat',
+                            'Sudah Berangkat',
+                            'Nonaktif',
+                            'Keluar',
+                            'Lulus', // data lama
+                        ] as $statusOption)
+                            <option value="{{ $statusOption }}" @selected(request('status') == $statusOption)>
+                                {{ $statusOption === 'Lulus' ? 'Lulus (Data Lama)' : $statusOption }}
+                            </option>
+                        @endforeach
 
                     </x-adminlte-select>
 
@@ -149,52 +150,37 @@
 
 
     {{-- =========================================================
-         STATISTIK
+         STATISTIK STATUS PESERTA (INDIVIDU UNIK)
     ========================================================== --}}
 
     <div class="row">
-
-        {{-- TOTAL --}}
-
-        <div class="col-lg-3 col-md-6 col-sm-6">
-
-            <x-adminlte-small-box title="{{ number_format($totalParticipant) }}" text="Total Peserta" icon="fas fa-users"
-                theme="info" />
-
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <x-adminlte-small-box title="{{ number_format($totalParticipant) }}" text="Total Peserta" icon="fas fa-users" theme="info" />
         </div>
-
-
-        {{-- AKTIF --}}
-
-        <div class="col-lg-3 col-md-6 col-sm-6">
-
-            <x-adminlte-small-box title="{{ number_format($totalActive) }}" text="Peserta Aktif" icon="fas fa-user-check"
-                theme="success" />
-
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <x-adminlte-small-box title="{{ number_format($totalActive) }}" text="Aktif" icon="fas fa-user-check" theme="success" />
         </div>
-
-
-        {{-- LULUS --}}
-
-        <div class="col-lg-3 col-md-6 col-sm-6">
-
-            <x-adminlte-small-box title="{{ number_format($totalGraduate) }}" text="Peserta Lulus"
-                icon="fas fa-graduation-cap" theme="primary" />
-
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <x-adminlte-small-box title="{{ number_format($totalWaiting) }}" text="Menunggu Berangkat" icon="fas fa-clock" theme="warning" />
         </div>
-
-
-        {{-- NONAKTIF --}}
-
-        <div class="col-lg-3 col-md-6 col-sm-6">
-
-            <x-adminlte-small-box title="{{ number_format($totalInactive) }}" text="Peserta Nonaktif"
-                icon="fas fa-user-times" theme="danger" />
-
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <x-adminlte-small-box title="{{ number_format($totalDeparted) }}" text="Sudah Berangkat" icon="fas fa-plane-departure" theme="primary" />
         </div>
-
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <x-adminlte-small-box title="{{ number_format($totalInactive) }}" text="Nonaktif" icon="fas fa-user-times" theme="secondary" />
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6">
+            <x-adminlte-small-box title="{{ number_format($totalExited) }}" text="Keluar" icon="fas fa-sign-out-alt" theme="danger" />
+        </div>
     </div>
 
+    @if ($totalLegacyGraduate > 0)
+        <div class="alert alert-light border py-2">
+            <i class="fas fa-info-circle text-muted mr-1"></i>
+            Status lama <strong>Lulus</strong> masih ditemukan pada {{ number_format($totalLegacyGraduate) }} peserta.
+            Data ini dipertahankan dan tidak otomatis diubah ke status baru.
+        </div>
+    @endif
 
 
     {{-- =========================================================
@@ -216,7 +202,7 @@
                 <div class="text-muted small mt-1">
                     Menampilkan
                     <strong>{{ $participants->count() }}</strong>
-                    data peserta
+                    individu peserta
                 </div>
             </div>
 
@@ -287,7 +273,9 @@
                             Kelas
                         </th>
 
-                        <th width="110">
+                        <th> Kemampuan Bahasa </th>
+
+                        <th width="140">
                             Status
                         </th>
 
@@ -301,19 +289,23 @@
                     @forelse($participants as $p)
                         @php
 
-                            $participant = optional($p->participantWaveProgram)->participant;
+                            $participant = $p;
+                            $user = $participant->user;
 
-                            $user = optional($participant)->user;
+                            $programNames = $participant->participantWavePrograms
+                                ->map(fn ($registration) => $registration->waveProgram?->program?->name)
+                                ->filter()->unique()->implode(', ');
 
-                            $waveProgram = optional($p->participantWaveProgram)->waveProgram;
+                            $waveNames = $participant->participantWavePrograms
+                                ->map(fn ($registration) => $registration->waveProgram?->wave?->name)
+                                ->filter()->unique()->implode(', ');
 
-                            $program = optional($waveProgram)->program;
+                            $classNames = $participant->participantClassrooms
+                                ->map(fn ($enrollment) => $enrollment->classroom?->name)
+                                ->filter()->unique()->implode(', ');
 
-                            $classroom = $p->classroom;
-
-                            $wave = optional(optional($classroom)->waveProgram)->wave;
-
-                            $status = optional($p->participantWaveProgram)->status;
+                            $status = $participant->status;
+                            $languageAbilities = $participant->language_abilities;
 
                         @endphp
 
@@ -344,7 +336,7 @@
 
                             <td class="align-middle">
 
-                                {{ $program->name ?? '-' }}
+                                {{ $programNames ?: '-' }}
 
                             </td>
 
@@ -353,7 +345,7 @@
 
                             <td class="align-middle">
 
-                                {{ $wave->name ?? '-' }}
+                                {{ $waveNames ?: '-' }}
 
                             </td>
 
@@ -362,50 +354,38 @@
 
                             <td class="align-middle">
 
-                                {{ $classroom->name ?? '-' }}
+                                {{ $classNames ?: '-' }}
 
                             </td>
 
 
-                            {{-- STATUS --}}
+                            {{-- KEMAMPUAN BAHASA --}}
+                            <td class="align-middle" style="min-width: 180px;">
+                                @if ($languageAbilities)
+                                    {!! nl2br(e($languageAbilities)) !!}
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
 
+                            {{-- STATUS IDENTITAS PESERTA --}}
                             <td class="text-center align-middle">
 
-                                @switch($status)
-                                    @case('Aktif')
-                                        <span class="badge badge-success px-2 py-1">
+                                @php
+                                    $statusBadge = match ($status) {
+                                        'Aktif' => 'success',
+                                        'Menunggu Berangkat' => 'warning',
+                                        'Sudah Berangkat' => 'primary',
+                                        'Nonaktif' => 'secondary',
+                                        'Keluar' => 'danger',
+                                        'Lulus' => 'info',
+                                        default => 'dark',
+                                    };
+                                @endphp
 
-                                            <i class="fas fa-check-circle mr-1"></i>
-                                            Aktif
-
-                                        </span>
-                                    @break
-
-                                    @case('Lulus')
-                                        <span class="badge badge-primary px-2 py-1">
-
-                                            <i class="fas fa-graduation-cap mr-1"></i>
-                                            Lulus
-
-                                        </span>
-                                    @break
-
-                                    @case('Nonaktif')
-                                        <span class="badge badge-danger px-2 py-1">
-
-                                            <i class="fas fa-times-circle mr-1"></i>
-                                            Nonaktif
-
-                                        </span>
-                                    @break
-
-                                    @default
-                                        <span class="badge badge-secondary px-2 py-1">
-
-                                            {{ $status ?? '-' }}
-
-                                        </span>
-                                @endswitch
+                                <span class="badge badge-{{ $statusBadge }} px-2 py-1">
+                                    {{ $status === 'Lulus' ? 'Lulus (Data Lama)' : ($status ?? '-') }}
+                                </span>
 
                             </td>
 
@@ -416,7 +396,7 @@
 
                             <tr>
 
-                                <td colspan="6" class="text-center text-muted py-5">
+                                <td colspan="7" class="text-center text-muted py-5">
 
                                     <i class="fas fa-users fa-2x mb-2"></i>
 
@@ -459,7 +439,7 @@
                         <strong>
                             {{ $participants->count() }}
                         </strong>
-                        peserta
+                        individu peserta
 
                     </small>
 

@@ -232,7 +232,7 @@
 
                 <div style="font-size: 10px; margin-top: 4px;">
                     Nomor :
-                    LP/DATA/{{ now()->format('Ym') }}/{{ str_pad($participants->count(), 4, '0', STR_PAD_LEFT) }}
+                    LP/DATA/{{ now()->format('Ym') }}/{{ str_pad($totalParticipant, 4, '0', STR_PAD_LEFT) }}
                 </div>
 
             </td>
@@ -338,7 +338,7 @@
             </td>
 
             <td>
-                {{ $participants->count() }} peserta
+                {{ number_format($totalParticipant) }} peserta unik
             </td>
 
             <td class="summary-label">
@@ -353,6 +353,27 @@
 
     </table>
 
+    @php
+        $statusSummaryRows = array_chunk($statusSummary, 3, true);
+    @endphp
+
+    <table class="summary" style="margin-bottom: 12px;">
+        @foreach ($statusSummaryRows as $summaryRow)
+            <tr>
+                @foreach ($summaryRow as $label => $count)
+                    <td class="summary-label">{{ $label }}</td>
+                    <td>{{ number_format($count) }}</td>
+                @endforeach
+                @if (count($summaryRow) < 3)
+                    @for ($i = count($summaryRow); $i < 3; $i++)
+                        <td class="summary-label"></td>
+                        <td></td>
+                    @endfor
+                @endif
+            </tr>
+        @endforeach
+    </table>
+
 
     {{-- =====================================================
          TABEL PESERTA
@@ -363,17 +384,18 @@
     <colgroup>
 
         <col style="width: 3%;">
-        <col style="width: 15%;">
-        <col style="width: 9%;">
-        <col style="width: 4%;">
-        <col style="width: 12%;">
+        <col style="width: 13%;">
         <col style="width: 8%;">
-        <col style="width: 8%;">
-        <col style="width: 9%;">
-        <col style="width: 10%;">
-        <col style="width: 9%;">
-        <col style="width: 7%;">
+        <col style="width: 3%;">
+        <col style="width: 11%;">
         <col style="width: 6%;">
+        <col style="width: 6%;">
+        <col style="width: 8%;">
+        <col style="width: 11%;">
+        <col style="width: 9%;">
+        <col style="width: 8%;">
+        <col style="width: 7%;">
+        <col style="width: 7%;">
 
     </colgroup>
 
@@ -409,6 +431,8 @@
                     Pekerjaan
                 </th>
 
+                <th>Kemampuan Bahasa</th>
+
                 <th class="col-phone">
                     No. HP
                 </th>
@@ -439,9 +463,20 @@
             @forelse ($participants as $p)
                 @php
 
-                    $participant = $p->participantWaveProgram->participant;
-
+                    $participant = $p;
                     $user = $participant->user;
+
+                    $programNames = $participant->participantWavePrograms
+                        ->map(fn ($registration) => $registration->waveProgram?->program?->name)
+                        ->filter()->unique()->implode(', ');
+
+                    $waveNames = $participant->participantWavePrograms
+                        ->map(fn ($registration) => $registration->waveProgram?->wave?->name)
+                        ->filter()->unique()->implode(', ');
+
+                    $classNames = $participant->participantClassrooms
+                        ->map(fn ($enrollment) => $enrollment->classroom?->name)
+                        ->filter()->unique()->implode(', ');
 
                 @endphp
 
@@ -465,14 +500,14 @@
                     {{-- NIK --}}
 
                     <td class="text-center">
-                        {{ $participant->nik ?: '-' }}
+                        {{ $participant?->nik ?: '-' }}
                     </td>
 
 
                     {{-- Jenis Kelamin --}}
 
                     <td class="text-center">
-                        {{ $participant->gender ?: '-' }}
+                        {{ $participant?->gender ?: '-' }}
                     </td>
 
 
@@ -480,9 +515,9 @@
 
                     <td class="text-left">
 
-                        {{ $participant->birth_place ?: '-' }}
+                        {{ $participant?->birth_place ?: '-' }}
 
-                        @if ($participant->birth_date)
+                        @if ($participant?->birth_date)
                             ,
                             {{ \Carbon\Carbon::parse($participant->birth_date)->format('d-m-Y') }}
                         @endif
@@ -493,21 +528,25 @@
                     {{-- Pendidikan --}}
 
                     <td class="text-left">
-                        {{ $participant->education ?: '-' }}
+                        {{ $participant?->education ?: '-' }}
                     </td>
 
 
                     {{-- Pekerjaan --}}
 
                     <td class="text-left">
-                        {{ $participant->job ?: '-' }}
+                        {{ $participant?->job ?: '-' }}
                     </td>
 
+                    {{-- Kemampuan Bahasa --}}
+                    <td class="text-left">
+                        {!! $participant?->language_abilities ? nl2br(e($participant->language_abilities)) : '-' !!}
+                    </td>
 
                     {{-- Nomor HP --}}
 
                     <td class="text-center">
-                        {{ $user->phone ?: '-' }}
+                        {{ $user?->phone ?: '-' }}
                     </td>
 
 
@@ -515,7 +554,7 @@
 
                     <td class="text-left">
 
-                        {{ optional($p->participantWaveProgram->waveProgram->program)->name ?? '-' }}
+                        {{ $programNames ?: '-' }}
 
                     </td>
 
@@ -524,7 +563,7 @@
 
                     <td class="text-left">
 
-                        {{ optional($p->classroom->waveProgram->wave)->name ?? '-' }}
+                        {{ $waveNames ?: '-' }}
 
                     </td>
 
@@ -533,7 +572,7 @@
 
                     <td class="text-left">
 
-                        {{ optional($p->classroom)->name ?? '-' }}
+                        {{ $classNames ?: '-' }}
 
                     </td>
 
@@ -542,7 +581,7 @@
 
                     <td class="text-center status">
 
-                        {{ $p->participantWaveProgram->status ?? '-' }}
+                        {{ $participant?->status ?: '-' }}
 
                     </td>
 
@@ -553,7 +592,7 @@
 
                 <tr>
 
-                    <td colspan="12" class="text-center">
+                    <td colspan="13" class="text-center">
 
                         Tidak ada data peserta.
 

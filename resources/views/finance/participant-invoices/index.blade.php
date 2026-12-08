@@ -10,7 +10,6 @@
 @section('content_header')
 
     <div class="d-flex justify-content-between align-items-center flex-wrap">
-
         <div>
 
             <h1 class="mb-1">
@@ -57,7 +56,11 @@
 
     @if ($errors->any())
         <div class="alert alert-danger alert-dismissible fade show">
-            <ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <ul class="mb-0">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
             <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
         </div>
     @endif
@@ -75,7 +78,8 @@
                     <p class="mb-0">Tombol <strong>Bayar Sekarang</strong> tampil aktif dan dapat diklik oleh peserta.</p>
                 @else
                     <span class="badge badge-secondary mb-2"><i class="fas fa-pause-circle mr-1"></i> NONAKTIF</span>
-                    <p class="mb-0">Tombol <strong>Bayar Sekarang</strong> tampil dalam keadaan nonaktif pada akun peserta.</p>
+                    <p class="mb-0">Tombol <strong>Bayar Sekarang</strong> tampil dalam keadaan nonaktif pada akun
+                        peserta.</p>
                 @endif
             </div>
 
@@ -96,7 +100,9 @@
             </form>
         </div>
         <hr>
-        <small class="text-muted">Pengaturan ini berlaku untuk seluruh akun peserta. Status aktif hanya membuka tautan ke halaman pembayaran yang sudah tersedia; pengaturan ini tidak mengaktifkan payment gateway atau memproses pembayaran otomatis.</small>
+        <small class="text-muted">Pengaturan ini berlaku untuk seluruh akun peserta. Status aktif hanya membuka tautan ke
+            halaman pembayaran yang sudah tersedia; pengaturan ini tidak mengaktifkan payment gateway atau memproses
+            pembayaran otomatis.</small>
     </x-adminlte-card>
 
 
@@ -105,25 +111,16 @@
     {{-- ========================================================= --}}
 
     @if (request()->filled('classroom_id'))
-
         @php
 
             $totalParticipants = $participants->count();
 
-            $totalFinal = $participants
-                ->filter(fn($item) => $item->invoice && $item->invoice->is_final)
-                ->count();
+            $totalFinal = $participants->filter(fn($item) => $item->invoice && $item->invoice->is_final)->count();
 
-            $totalDraft = $participants
-                ->filter(fn($item) => $item->invoice && !$item->invoice->is_final)
-                ->count();
+            $totalDraft = $participants->filter(fn($item) => $item->invoice && !$item->invoice->is_final)->count();
 
             $totalPaid = $participants
-                ->filter(
-                    fn($item) =>
-                        $item->invoice &&
-                        $item->invoice->status === 'Lunas',
-                )
+                ->filter(fn($item) => $item->invoice && $item->invoice->status === 'Lunas')
                 ->count();
 
         @endphp
@@ -247,7 +244,6 @@
             </div>
 
         </div>
-
     @endif
 
 
@@ -256,11 +252,7 @@
     {{-- FILTER --}}
     {{-- ========================================================= --}}
 
-    <x-adminlte-card
-        title="Filter Peserta"
-        theme="primary"
-        icon="fas fa-filter"
-        collapsible>
+    <x-adminlte-card title="Filter Peserta" theme="primary" icon="fas fa-filter" collapsible>
 
         <form method="GET">
 
@@ -270,24 +262,18 @@
 
                 <div class="col-lg-5 col-md-5">
 
-                    <x-adminlte-select
-                        name="wave_id"
-                        label="Gelombang">
+                    <x-adminlte-select name="wave_id" label="Gelombang">
 
                         <option value="">
                             -- Pilih Gelombang --
                         </option>
 
                         @foreach ($waves as $wave)
-
-                            <option
-                                value="{{ $wave->id }}"
-                                @selected(request('wave_id') == $wave->id)>
+                            <option value="{{ $wave->id }}" @selected(request('wave_id') == $wave->id)>
 
                                 {{ $wave->name }}
 
                             </option>
-
                         @endforeach
 
                     </x-adminlte-select>
@@ -299,24 +285,18 @@
 
                 <div class="col-lg-5 col-md-5">
 
-                    <x-adminlte-select
-                        name="classroom_id"
-                        label="Kelas">
+                    <x-adminlte-select name="classroom_id" label="Kelas">
 
                         <option value="">
                             -- Pilih Kelas --
                         </option>
 
                         @foreach ($classrooms as $classroom)
-
-                            <option
-                                value="{{ $classroom->id }}"
-                                @selected(request('classroom_id') == $classroom->id)>
+                            <option value="{{ $classroom->id }}" @selected(request('classroom_id') == $classroom->id)>
 
                                 {{ $classroom->name }}
 
                             </option>
-
                         @endforeach
 
                     </x-adminlte-select>
@@ -330,9 +310,7 @@
 
                     <div class="w-100 mb-3">
 
-                        <button
-                            type="submit"
-                            class="btn btn-primary btn-block">
+                        <button type="submit" class="btn btn-primary btn-block">
 
                             <i class="fas fa-search mr-1"></i>
 
@@ -356,10 +334,7 @@
     {{-- DAFTAR PESERTA --}}
     {{-- ========================================================= --}}
 
-    <x-adminlte-card
-        title="Daftar Tagihan Peserta"
-        theme="success"
-        icon="fas fa-file-invoice">
+    <x-adminlte-card title="Daftar Tagihan Peserta" theme="success" icon="fas fa-file-invoice">
 
         {{-- ===================================================== --}}
         {{-- TOOLBAR --}}
@@ -367,7 +342,8 @@
 
         @if (request()->filled('classroom_id') && $participants->count())
             <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-                <span class="text-muted mb-2"><i class="fas fa-users mr-1"></i>{{ $participants->count() }} peserta ditemukan</span>
+                <span class="text-muted mb-2"><i class="fas fa-users mr-1"></i>{{ $participants->count() }} peserta
+                    ditemukan</span>
                 <a href="{{ route('finance.participant-fees.index') }}" class="btn btn-outline-primary mb-2">
                     <i class="fas fa-edit mr-1"></i> Kelola Rincian Biaya Peserta
                 </a>
@@ -388,9 +364,7 @@
 
                     <tr>
 
-                        <th
-                            width="55"
-                            class="text-center">
+                        <th width="55" class="text-center">
 
                             No
 
@@ -404,17 +378,13 @@
                             Program
                         </th>
 
-                        <th
-                            width="170"
-                            class="text-center">
+                        <th width="170" class="text-center">
 
                             Status Tagihan
 
                         </th>
 
-                        <th
-                            width="190"
-                            class="text-center">
+                        <th width="190" class="text-center">
 
                             Aksi
 
@@ -433,19 +403,9 @@
 
                             $invoice = $participant->invoice;
 
-                            $participantName =
-                                $participant
-                                    ->participantWaveProgram
-                                    ->participant
-                                    ->user
-                                    ->name;
+                            $participantName = $participant->participantWaveProgram->participant->user->name;
 
-                            $programName =
-                                $participant
-                                    ->participantWaveProgram
-                                    ->waveProgram
-                                    ->program
-                                    ->name;
+                            $programName = $participant->participantWaveProgram->waveProgram->program->name;
 
                         @endphp
 
@@ -496,7 +456,6 @@
                             <td class="text-center align-middle">
 
                                 @if (!$invoice)
-
                                     <span class="badge badge-secondary px-2 py-1">
 
                                         <i class="fas fa-file mr-1"></i>
@@ -504,15 +463,12 @@
                                         Belum Ada Rincian
 
                                     </span>
-
                                 @else
-
                                     {{-- FINAL / DRAFT --}}
 
                                     <div class="mb-1">
 
                                         @if ($invoice->is_final)
-
                                             <span class="badge badge-success px-2 py-1">
 
                                                 <i class="fas fa-lock mr-1"></i>
@@ -520,9 +476,7 @@
                                                 Final
 
                                             </span>
-
                                         @else
-
                                             <span class="badge badge-warning px-2 py-1">
 
                                                 <i class="fas fa-edit mr-1"></i>
@@ -530,7 +484,6 @@
                                                 Draft
 
                                             </span>
-
                                         @endif
 
                                     </div>
@@ -539,47 +492,37 @@
                                     {{-- PEMBAYARAN --}}
 
                                     @switch($invoice->status)
-
                                         @case('Belum Bayar')
-
                                             <span class="badge badge-danger">
 
                                                 Belum Bayar
 
                                             </span>
-
                                         @break
 
                                         @case('Sebagian')
-
                                             <span class="badge badge-warning">
 
                                                 Sebagian Dibayar
 
                                             </span>
-
                                         @break
 
                                         @case('Lunas')
-
                                             <span class="badge badge-success">
 
                                                 Lunas
 
                                             </span>
-
                                         @break
 
                                         @default
-
                                             <span class="badge badge-secondary">
 
                                                 {{ $invoice->status }}
 
                                             </span>
-
                                     @endswitch
-
                                 @endif
 
                             </td>
@@ -595,14 +538,10 @@
                                         <i class="fas fa-edit"></i>
                                     </a>
                                 @else
-
                                     {{-- DETAIL --}}
 
-                                    <button
-                                        type="button"
-                                        class="btn btn-info btn-sm btn-detail"
-                                        data-id="{{ $invoice->id }}"
-                                        title="Lihat Detail Invoice">
+                                    <button type="button" class="btn btn-info btn-sm btn-detail"
+                                        data-id="{{ $invoice->id }}" title="Lihat Detail Invoice">
 
                                         <i class="fas fa-eye"></i>
 
@@ -618,627 +557,592 @@
                                     {{-- FINAL / UNFINAL --}}
 
                                     @if (!$invoice->is_final)
-
-                                        <form
-                                            action="{{ route('finance.participant-invoices.finalize', $invoice) }}"
-                                            method="POST"
-                                            class="d-inline"
+                                        {{-- FINAL --}}
+                                        <form action="{{ route('finance.participant-invoices.finalize', $invoice) }}"
+                                            method="POST" class="d-inline"
                                             onsubmit="return confirm('Finalkan tagihan peserta ini? Setelah final, tagihan dapat dilihat oleh peserta.')">
 
                                             @csrf
 
-                                            <button
-                                                type="submit"
-                                                class="btn btn-warning btn-sm"
+                                            <button type="submit" class="btn btn-warning btn-sm"
                                                 title="Finalkan Invoice">
+
+                                                <i class="fas fa-lock"></i>
+
+                                            </button>
+
+                                        </form>
+                                    @else
+                                        {{-- UNFINAL --}}
+                                        <form action="{{ route('finance.participant-invoices.unfinalize', $invoice) }}"
+                                            method="POST" class="d-inline"
+                                            onsubmit="return confirm('Batalkan finalisasi invoice ini? Invoice akan kembali menjadi draft dan tidak ditampilkan sebagai tagihan final kepada peserta.')">
+
+                                            @csrf
+
+                                            <button type="submit" class="btn btn-danger btn-sm"
+                                                title="Batalkan Finalisasi (Unfinal)">
 
                                                 <i class="fas fa-unlock"></i>
 
                                             </button>
 
                                         </form>
-
                                     @endif
-
 
                                     {{-- WHATSAPP --}}
 
-                                    <button
-                                        type="button"
-                                        class="btn btn-success btn-sm btn-whatsapp"
-                                        data-id="{{ $invoice->id }}"
-                                        title="Kirim Tagihan melalui WhatsApp">
+                                    <button type="button" class="btn btn-success btn-sm btn-whatsapp"
+                                        data-id="{{ $invoice->id }}" title="Kirim Tagihan melalui WhatsApp">
 
                                         <i class="fab fa-whatsapp"></i>
 
                                     </button>
-
                                 @endif
 
                             </td>
 
                         </tr>
 
-                    @empty
+                        @empty
 
-                        <tr>
+                            <tr>
 
-                            <td
-                                colspan="5"
-                                class="text-center py-5">
+                                <td colspan="5" class="text-center py-5">
 
-                                <div class="text-muted">
+                                    <div class="text-muted">
 
-                                    <i class="fas fa-file-invoice fa-3x mb-3"></i>
+                                        <i class="fas fa-file-invoice fa-3x mb-3"></i>
 
-                                    <h5>
-                                        Belum Ada Data Peserta
-                                    </h5>
+                                        <h5>
+                                            Belum Ada Data Peserta
+                                        </h5>
 
-                                    <p class="mb-0">
+                                        <p class="mb-0">
 
-                                        Silakan pilih gelombang dan kelas
-                                        terlebih dahulu.
+                                            Silakan pilih gelombang dan kelas
+                                            terlebih dahulu.
 
-                                    </p>
+                                        </p>
 
-                                </div>
+                                    </div>
 
-                            </td>
+                                </td>
 
-                        </tr>
+                            </tr>
 
-                    @endforelse
+                        @endforelse
 
-                </tbody>
+                    </tbody>
 
-            </table>
-
-        </div>
-
-
-
-        {{-- FOOTER --}}
-
-        @if ($participants->count())
-
-            <div class="card-footer px-0 pb-0">
-
-                <small class="text-muted">
-
-                    <i class="fas fa-info-circle mr-1"></i>
-
-                    Menampilkan
-                    <strong>{{ $participants->count() }}</strong>
-                    peserta.
-
-                </small>
+                </table>
 
             </div>
 
+
+
+            {{-- FOOTER --}}
+
+            @if ($participants->count())
+                <div class="card-footer px-0 pb-0">
+
+                    <small class="text-muted">
+
+                        <i class="fas fa-info-circle mr-1"></i>
+
+                        Menampilkan
+                        <strong>{{ $participants->count() }}</strong>
+                        peserta.
+
+                    </small>
+
+                </div>
+            @endif
+
+        </x-adminlte-card>
+
+
+
+        {{-- ========================================================= --}}
+        {{-- DETAIL INVOICE --}}
+        {{-- ========================================================= --}}
+
+        <x-adminlte-modal id="invoiceModal" title="Detail Tagihan" size="xl" theme="primary"
+            icon="fas fa-file-invoice">
+
+            <div id="invoiceContent">
+
+                <div class="text-center p-5">
+
+                    <i class="fas fa-spinner fa-spin fa-2x"></i>
+
+                    <br>
+
+                    Memuat data...
+
+                </div>
+
+            </div>
+
+        </x-adminlte-modal>
+
+
+
+        {{-- ========================================================= --}}
+        {{-- WHATSAPP --}}
+        {{-- ========================================================= --}}
+
+        <x-adminlte-modal id="whatsappModal" title="Kirim Tagihan WhatsApp" theme="success" size="lg"
+            icon="fab fa-whatsapp">
+
+            <input type="hidden" id="invoice_id">
+
+
+            <div class="form-group">
+
+                <label>
+                    Nama Peserta
+                </label>
+
+                <input type="text" id="wa_name" class="form-control" readonly>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Nomor WhatsApp
+                </label>
+
+                <input type="text" id="wa_phone" class="form-control" readonly>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Isi Tagihan
+                </label>
+
+                <textarea id="wa_message" class="form-control" rows="14" readonly></textarea>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Rekening Pembayaran
+                </label>
+
+                <textarea id="wa_rekening" class="form-control" rows="4">Bank ... (no. rekening: ...) atas nama: ...</textarea>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Catatan Tambahan
+                </label>
+
+                <textarea id="wa_note" class="form-control" rows="3">Mohon melakukan pembayaran tepat waktu. Terima kasih.</textarea>
+
+            </div>
+
+
+            <x-slot name="footerSlot">
+
+                <button class="btn btn-secondary" data-dismiss="modal">
+
+                    Tutup
+
+                </button>
+
+                <button id="btnOpenWA" class="btn btn-success">
+
+                    <i class="fab fa-whatsapp mr-1"></i>
+
+                    Buka WhatsApp
+
+                </button>
+
+            </x-slot>
+
+        </x-adminlte-modal>
+
+
+
+        {{-- ========================================================= --}}
+        {{-- RIWAYAT PEMBAYARAN --}}
+        {{-- ========================================================= --}}
+
+        <x-adminlte-card title="Riwayat Pembayaran" theme="info" icon="fas fa-history">
+
+            <div class="table-responsive">
+
+                <table class="table table-bordered table-hover payment-table mb-0">
+
+                    <thead class="thead-light">
+
+                        <tr>
+
+                            <th width="55" class="text-center">
+
+                                No
+
+                            </th>
+
+                            <th>
+                                Tanggal
+                            </th>
+
+                            <th>
+                                Peserta
+                            </th>
+
+                            <th class="text-right">
+
+                                Nominal
+
+                            </th>
+
+                            <th class="text-center">
+
+                                Jenis
+
+                            </th>
+
+                            <th>
+                                Channel
+                            </th>
+
+                            <th>
+                                Petugas
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        @forelse($payments as $payment)
+                            <tr>
+
+                                <td class="text-center">
+
+                                    {{ $loop->iteration }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ \Carbon\Carbon::parse($payment->payment_date)->format('d-m-Y') }}
+
+                                </td>
+
+
+                                <td>
+
+                                    <strong>
+
+                                        {{ $payment->invoice->participantClassroom->participantWaveProgram->participant->user->name }}
+
+                                    </strong>
+
+                                </td>
+
+
+                                <td class="text-right font-weight-bold">
+
+                                    Rp
+                                    {{ number_format($payment->amount, 0, ',', '.') }}
+
+                                </td>
+
+
+                                <td class="text-center">
+
+                                    @if ($payment->payment_type == 'Offline')
+                                        <span class="badge badge-success">
+
+                                            <i class="fas fa-cash-register mr-1"></i>
+
+                                            Offline
+
+                                        </span>
+                                    @else
+                                        <span class="badge badge-primary">
+
+                                            <i class="fas fa-globe mr-1"></i>
+
+                                            Online
+
+                                        </span>
+                                    @endif
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ $payment->payment_channel }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{ optional($payment->receiver)->name }}
+
+                                </td>
+
+                            </tr>
+
+                        @empty
+
+                            <tr>
+
+                                <td colspan="7" class="text-center py-4 text-muted">
+
+                                    <i class="fas fa-receipt fa-2x mb-2"></i>
+
+                                    <br>
+
+                                    Belum ada pembayaran.
+
+                                </td>
+
+                            </tr>
+                        @endforelse
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </x-adminlte-card>
+
+
+        {{-- ========================================================= --}}
+        {{-- TAGIHAN ASRAMA BERULANG --}}
+        {{-- ========================================================= --}}
+        @if (request()->filled('classroom_id'))
+            <x-adminlte-card title="Tagihan Asrama Bulanan" theme="success" icon="fas fa-bed">
+                <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                    <p class="text-muted mb-2">Daftar tagihan Asrama dari peserta pada kelas yang dipilih. Pencatatan dan
+                        pembayaran dikelola melalui Manajemen Asrama.</p>
+                    <a href="{{ route('finance.dormitory.index') }}" class="btn btn-sm btn-success mb-2">
+                        <i class="fas fa-bed mr-1"></i> Buka Manajemen Asrama
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>No. Tagihan</th>
+                                <th>Peserta</th>
+                                <th>Periode</th>
+                                <th class="text-right">Tagihan</th>
+                                <th class="text-right">Dibayar</th>
+                                <th class="text-right">Sisa</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($dormitoryCharges as $dormitoryCharge)
+                                @php
+                                    $dormitoryRemaining = max(
+                                        0,
+                                        (float) $dormitoryCharge->amount - (float) $dormitoryCharge->paid_amount,
+                                    );
+                                    $dormitoryPeriod = \Carbon\Carbon::create(
+                                        (int) $dormitoryCharge->billing_year,
+                                        (int) $dormitoryCharge->billing_month,
+                                        1,
+                                    )->translatedFormat('F Y');
+                                @endphp
+                                <tr>
+                                    <td><strong>{{ $dormitoryCharge->invoice_number }}</strong></td>
+                                    <td>{{ optional($dormitoryCharge->participant->user)->name ?? '-' }}</td>
+                                    <td>{{ $dormitoryPeriod }}</td>
+                                    <td class="text-right">Rp
+                                        {{ number_format((float) $dormitoryCharge->amount, 0, ',', '.') }}</td>
+                                    <td class="text-right">Rp
+                                        {{ number_format((float) $dormitoryCharge->paid_amount, 0, ',', '.') }}</td>
+                                    <td class="text-right">Rp {{ number_format($dormitoryRemaining, 0, ',', '.') }}</td>
+                                    <td>
+                                        @if ($dormitoryCharge->status === 'Lunas')
+                                            <span class="badge badge-success">Lunas</span>
+                                        @elseif ($dormitoryCharge->status === 'Sebagian')
+                                            <span class="badge badge-warning">Sebagian</span>
+                                        @else
+                                            <span class="badge badge-danger">Belum Bayar</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-3">Belum ada tagihan Asrama pada
+                                        peserta di kelas ini.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-adminlte-card>
         @endif
 
-    </x-adminlte-card>
+
+    @stop
 
 
 
     {{-- ========================================================= --}}
-    {{-- DETAIL INVOICE --}}
+    {{-- JAVASCRIPT --}}
     {{-- ========================================================= --}}
 
-    <x-adminlte-modal
-        id="invoiceModal"
-        title="Detail Tagihan"
-        size="xl"
-        theme="primary"
-        icon="fas fa-file-invoice">
+    @section('js')
 
-        <div id="invoiceContent">
+        <script>
+            /*
+            |--------------------------------------------------------------------------
+            | DETAIL INVOICE
+            |--------------------------------------------------------------------------
+            */
 
-            <div class="text-center p-5">
+            $(document).on('click', '.btn-detail', function() {
 
-                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                let id = $(this).data('id');
 
-                <br>
 
-                Memuat data...
+                $('#invoiceContent').html(
 
-            </div>
+                    '<div class="text-center p-5">' +
 
-        </div>
+                    '<i class="fas fa-spinner fa-spin fa-2x"></i>' +
 
-    </x-adminlte-modal>
+                    '<br>' +
 
+                    'Memuat data...' +
 
+                    '</div>'
 
-    {{-- ========================================================= --}}
-    {{-- WHATSAPP --}}
-    {{-- ========================================================= --}}
+                );
 
-    <x-adminlte-modal
-        id="whatsappModal"
-        title="Kirim Tagihan WhatsApp"
-        theme="success"
-        size="lg"
-        icon="fab fa-whatsapp">
 
-        <input
-            type="hidden"
-            id="invoice_id">
+                $('#invoiceModal').modal('show');
 
 
-        <div class="form-group">
+                $('#invoiceContent').load(
 
-            <label>
-                Nama Peserta
-            </label>
+                    "{{ url('finance/participant-invoices') }}/" + id
 
-            <input
-                type="text"
-                id="wa_name"
-                class="form-control"
-                readonly>
+                );
 
-        </div>
+            });
 
 
-        <div class="form-group">
 
-            <label>
-                Nomor WhatsApp
-            </label>
+            /*
+            |--------------------------------------------------------------------------
+            | WHATSAPP DATA
+            |--------------------------------------------------------------------------
+            */
 
-            <input
-                type="text"
-                id="wa_phone"
-                class="form-control"
-                readonly>
+            $(document).on('click', '.btn-whatsapp', function() {
 
-        </div>
+                let id = $(this).data('id');
 
 
-        <div class="form-group">
+                $.get(
 
-            <label>
-                Isi Tagihan
-            </label>
+                    '/finance/participant-invoices/' + id + '/whatsapp-data',
 
-            <textarea
-                id="wa_message"
-                class="form-control"
-                rows="14"
-                readonly></textarea>
+                    function(res) {
 
-        </div>
+                        $('#invoice_id').val(res.id);
 
+                        $('#wa_name').val(res.name);
 
-        <div class="form-group">
+                        $('#wa_phone').val(res.phone);
 
-            <label>
-                Rekening Pembayaran
-            </label>
+                        $('#wa_message').val(res.message);
 
-            <textarea
-                id="wa_rekening"
-                class="form-control"
-                rows="4">Bank ... (no. rekening: ...) atas nama: ...</textarea>
+                        $('#whatsappModal').modal('show');
 
-        </div>
+                    }
 
+                );
 
-        <div class="form-group">
+            });
 
-            <label>
-                Catatan Tambahan
-            </label>
 
-            <textarea
-                id="wa_note"
-                class="form-control"
-                rows="3">Mohon melakukan pembayaran tepat waktu. Terima kasih.</textarea>
 
-        </div>
+            /*
+            |--------------------------------------------------------------------------
+            | OPEN WHATSAPP
+            |--------------------------------------------------------------------------
+            */
 
+            $('#btnOpenWA').click(function() {
 
-        <x-slot name="footerSlot">
+                let phone = $('#wa_phone').val();
 
-            <button
-                class="btn btn-secondary"
-                data-dismiss="modal">
 
-                Tutup
+                phone = phone.replace(/\D/g, '');
 
-            </button>
 
-            <button
-                id="btnOpenWA"
-                class="btn btn-success">
+                if (phone.startsWith('0')) {
 
-                <i class="fab fa-whatsapp mr-1"></i>
+                    phone = '62' + phone.substring(1);
 
-                Buka WhatsApp
+                }
 
-            </button>
 
-        </x-slot>
+                let message =
 
-    </x-adminlte-modal>
+                    $('#wa_message').val()
 
+                    +
 
+                    "\n\n"
 
-    {{-- ========================================================= --}}
-    {{-- RIWAYAT PEMBAYARAN --}}
-    {{-- ========================================================= --}}
+                    +
 
-    <x-adminlte-card
-        title="Riwayat Pembayaran"
-        theme="info"
-        icon="fas fa-history">
+                    "Rekening Pembayaran\n"
 
-        <div class="table-responsive">
+                    +
 
-            <table class="table table-bordered table-hover payment-table mb-0">
+                    $('#wa_rekening').val()
 
-                <thead class="thead-light">
+                    +
 
-                    <tr>
+                    "\n\n"
 
-                        <th
-                            width="55"
-                            class="text-center">
+                    +
 
-                            No
+                    $('#wa_note').val();
 
-                        </th>
 
-                        <th>
-                            Tanggal
-                        </th>
+                window.open(
 
-                        <th>
-                            Peserta
-                        </th>
+                    'https://wa.me/' +
+                    phone +
+                    '?text=' +
+                    encodeURIComponent(message),
 
-                        <th
-                            class="text-right">
+                    '_blank'
 
-                            Nominal
+                );
 
-                        </th>
+            });
+        </script>
 
-                        <th
-                            class="text-center">
-
-                            Jenis
-
-                        </th>
-
-                        <th>
-                            Channel
-                        </th>
-
-                        <th>
-                            Petugas
-                        </th>
-
-                    </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                    @forelse($payments as $payment)
-
-                        <tr>
-
-                            <td class="text-center">
-
-                                {{ $loop->iteration }}
-
-                            </td>
-
-
-                            <td>
-
-                                {{ \Carbon\Carbon::parse($payment->payment_date)->format('d-m-Y') }}
-
-                            </td>
-
-
-                            <td>
-
-                                <strong>
-
-                                    {{ $payment->invoice->participantClassroom->participantWaveProgram->participant->user->name }}
-
-                                </strong>
-
-                            </td>
-
-
-                            <td class="text-right font-weight-bold">
-
-                                Rp
-                                {{ number_format($payment->amount, 0, ',', '.') }}
-
-                            </td>
-
-
-                            <td class="text-center">
-
-                                @if ($payment->payment_type == 'Offline')
-
-                                    <span class="badge badge-success">
-
-                                        <i class="fas fa-cash-register mr-1"></i>
-
-                                        Offline
-
-                                    </span>
-
-                                @else
-
-                                    <span class="badge badge-primary">
-
-                                        <i class="fas fa-globe mr-1"></i>
-
-                                        Online
-
-                                    </span>
-
-                                @endif
-
-                            </td>
-
-
-                            <td>
-
-                                {{ $payment->payment_channel }}
-
-                            </td>
-
-
-                            <td>
-
-                                {{ optional($payment->receiver)->name }}
-
-                            </td>
-
-                        </tr>
-
-                    @empty
-
-                        <tr>
-
-                            <td
-                                colspan="7"
-                                class="text-center py-4 text-muted">
-
-                                <i class="fas fa-receipt fa-2x mb-2"></i>
-
-                                <br>
-
-                                Belum ada pembayaran.
-
-                            </td>
-
-                        </tr>
-
-                    @endforelse
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </x-adminlte-card>
-
-
-    {{-- ========================================================= --}}
-    {{-- TAGIHAN ASRAMA BERULANG --}}
-    {{-- ========================================================= --}}
-    @if (request()->filled('classroom_id'))
-        <x-adminlte-card title="Tagihan Asrama Bulanan" theme="success" icon="fas fa-bed">
-            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-                <p class="text-muted mb-2">Daftar tagihan Asrama dari peserta pada kelas yang dipilih. Pencatatan dan pembayaran dikelola melalui Manajemen Asrama.</p>
-                <a href="{{ route('finance.dormitory.index') }}" class="btn btn-sm btn-success mb-2">
-                    <i class="fas fa-bed mr-1"></i> Buka Manajemen Asrama
-                </a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-bordered table-hover">
-                    <thead class="thead-light">
-                        <tr>
-                            <th>No. Tagihan</th>
-                            <th>Peserta</th>
-                            <th>Periode</th>
-                            <th class="text-right">Tagihan</th>
-                            <th class="text-right">Dibayar</th>
-                            <th class="text-right">Sisa</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($dormitoryCharges as $dormitoryCharge)
-                            @php
-                                $dormitoryRemaining = max(0, (float) $dormitoryCharge->amount - (float) $dormitoryCharge->paid_amount);
-                                $dormitoryPeriod = \Carbon\Carbon::create((int) $dormitoryCharge->billing_year, (int) $dormitoryCharge->billing_month, 1)->translatedFormat('F Y');
-                            @endphp
-                            <tr>
-                                <td><strong>{{ $dormitoryCharge->invoice_number }}</strong></td>
-                                <td>{{ optional($dormitoryCharge->participant->user)->name ?? '-' }}</td>
-                                <td>{{ $dormitoryPeriod }}</td>
-                                <td class="text-right">Rp {{ number_format((float) $dormitoryCharge->amount, 0, ',', '.') }}</td>
-                                <td class="text-right">Rp {{ number_format((float) $dormitoryCharge->paid_amount, 0, ',', '.') }}</td>
-                                <td class="text-right">Rp {{ number_format($dormitoryRemaining, 0, ',', '.') }}</td>
-                                <td>
-                                    @if ($dormitoryCharge->status === 'Lunas')
-                                        <span class="badge badge-success">Lunas</span>
-                                    @elseif ($dormitoryCharge->status === 'Sebagian')
-                                        <span class="badge badge-warning">Sebagian</span>
-                                    @else
-                                        <span class="badge badge-danger">Belum Bayar</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="7" class="text-center text-muted py-3">Belum ada tagihan Asrama pada peserta di kelas ini.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </x-adminlte-card>
-    @endif
-
-
-@stop
-
-
-
-{{-- ========================================================= --}}
-{{-- JAVASCRIPT --}}
-{{-- ========================================================= --}}
-
-@section('js')
-
-<script>
-
-    /*
-    |--------------------------------------------------------------------------
-    | DETAIL INVOICE
-    |--------------------------------------------------------------------------
-    */
-
-    $(document).on('click', '.btn-detail', function() {
-
-        let id = $(this).data('id');
-
-
-        $('#invoiceContent').html(
-
-            '<div class="text-center p-5">' +
-
-            '<i class="fas fa-spinner fa-spin fa-2x"></i>' +
-
-            '<br>' +
-
-            'Memuat data...' +
-
-            '</div>'
-
-        );
-
-
-        $('#invoiceModal').modal('show');
-
-
-        $('#invoiceContent').load(
-
-            "{{ url('finance/participant-invoices') }}/" + id
-
-        );
-
-    });
-
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | WHATSAPP DATA
-    |--------------------------------------------------------------------------
-    */
-
-    $(document).on('click', '.btn-whatsapp', function() {
-
-        let id = $(this).data('id');
-
-
-        $.get(
-
-            '/finance/participant-invoices/' + id + '/whatsapp-data',
-
-            function(res) {
-
-                $('#invoice_id').val(res.id);
-
-                $('#wa_name').val(res.name);
-
-                $('#wa_phone').val(res.phone);
-
-                $('#wa_message').val(res.message);
-
-                $('#whatsappModal').modal('show');
-
-            }
-
-        );
-
-    });
-
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | OPEN WHATSAPP
-    |--------------------------------------------------------------------------
-    */
-
-    $('#btnOpenWA').click(function() {
-
-        let phone = $('#wa_phone').val();
-
-
-        phone = phone.replace(/\D/g, '');
-
-
-        if (phone.startsWith('0')) {
-
-            phone = '62' + phone.substring(1);
-
-        }
-
-
-        let message =
-
-            $('#wa_message').val()
-
-            +
-
-            "\n\n"
-
-            +
-
-            "Rekening Pembayaran\n"
-
-            +
-
-            $('#wa_rekening').val()
-
-            +
-
-            "\n\n"
-
-            +
-
-            $('#wa_note').val();
-
-
-        window.open(
-
-            'https://wa.me/' +
-            phone +
-            '?text=' +
-            encodeURIComponent(message),
-
-            '_blank'
-
-        );
-
-    });
-
-</script>
-
-@stop
-
+    @stop

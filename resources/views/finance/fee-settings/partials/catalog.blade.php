@@ -118,7 +118,7 @@
         </div>
         <div class="form-group">
             <label>Nominal Standar (Rp)</label>
-            <input type="number" name="default_amount" class="form-control" min="0" step="1000" value="0" required>
+            <input type="number" name="default_amount" class="form-control" min="0" step="1" value="0" required>
             <small class="text-muted">Nominal ini menjadi nilai awal saat tarif dipasang pada gelombang/program.</small>
         </div>
         <div class="form-group">
@@ -187,7 +187,7 @@
             </div>
             <div class="form-group">
                 <label>Nominal Standar (Rp)</label>
-                <input type="number" name="default_amount" class="form-control" min="0" step="1000" value="{{ $feeType->default_amount }}" required>
+                <input type="number" name="default_amount" class="form-control" min="0" step="1" value="{{ $feeType->default_amount }}" required>
             </div>
             <div class="form-group">
                 <label>Cakupan Biaya</label>

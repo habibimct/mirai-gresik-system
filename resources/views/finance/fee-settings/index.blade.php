@@ -551,7 +551,7 @@
                     @endforeach
                 </select>
             </div>
-            <x-adminlte-input id="createProgramFeeAmount" name="amount" label="Nominal Tarif Program" type="number" min="0" step="1000" placeholder="0" required />
+            <x-adminlte-input id="createProgramFeeAmount" name="amount" label="Nominal Tarif Program" type="number" min="0" step="1" placeholder="0" required />
         </form>
 
         <x-slot name="footerSlot">
@@ -586,7 +586,7 @@
                     @endforeach
                 </select>
             </div>
-            <x-adminlte-input id="createWaveFeeAmount" name="amount" label="Nominal Tarif Gelombang" type="number" min="0" step="1000" placeholder="0" required />
+            <x-adminlte-input id="createWaveFeeAmount" name="amount" label="Nominal Tarif Gelombang" type="number" min="0" step="1" placeholder="0" required />
         </form>
 
         <x-slot name="footerSlot">
@@ -624,7 +624,7 @@
                         @endforeach
                     </select>
                 </div>
-                <x-adminlte-input id="editWaveFeeAmount{{ $fee->id }}" name="amount" label="Nominal Tarif Gelombang" type="number" min="0" step="1000" value="{{ $fee->amount }}" required />
+                <x-adminlte-input id="editWaveFeeAmount{{ $fee->id }}" name="amount" label="Nominal Tarif Gelombang" type="number" min="0" step="1" value="{{ $fee->amount }}" required />
             </form>
 
             <x-slot name="footerSlot">
@@ -663,7 +663,7 @@
                         @endforeach
                     </select>
                 </div>
-                <x-adminlte-input id="editProgramFeeAmount{{ $fee->id }}" name="amount" label="Nominal Tarif Program" type="number" min="0" step="1000" value="{{ $fee->amount }}" required />
+                <x-adminlte-input id="editProgramFeeAmount{{ $fee->id }}" name="amount" label="Nominal Tarif Program" type="number" min="0" step="1" value="{{ $fee->amount }}" required />
             </form>
 
             <x-slot name="footerSlot">

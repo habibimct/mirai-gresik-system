@@ -55,7 +55,7 @@
          DAFTAR INVOICE
          ========================================================= --}}
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
 
             @forelse($invoices as $invoice)
@@ -320,14 +320,21 @@
 
 
                         @if ($remaining > 0)
-                            <a href="{{ route('participant.payment.show', $invoice) }}"
-                                class="block w-full text-center bg-indigo-600
-                                   hover:bg-indigo-700 text-white font-semibold
-                                   px-4 py-3 rounded-xl transition">
-
-                                Bayar Sekarang
-
-                            </a>
+                            @if ($participantPaymentButtonEnabled ?? false)
+                                <a href="{{ route('participant.payment.show', $invoice) }}"
+                                    class="block w-full text-center bg-indigo-600
+                                       hover:bg-indigo-700 text-white font-semibold
+                                       px-4 py-3 rounded-xl transition">
+                                    Bayar Sekarang
+                                </a>
+                            @else
+                                <button type="button" disabled
+                                    aria-disabled="true"
+                                    class="block w-full text-center bg-gray-300 text-gray-600
+                                       font-semibold px-4 py-3 rounded-xl cursor-not-allowed">
+                                    Bayar Sekarang — Belum Diaktifkan
+                                </button>
+                            @endif
                         @else
                             <div
                                 class="text-center text-green-700
@@ -385,9 +392,11 @@
         </div>
 
 
+
+        {{-- Tagihan Asrama ditampilkan terpisah dari invoice pendidikan --}}
+        @include('participants.invoices.partials.dormitory-charges')
+
     </div>
-
-
 </body>
 
 </html>

@@ -2,76 +2,93 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\FeeSetting;
+use App\Models\Classroom;
+use App\Models\DormitoryMonthlyCharge;
 use App\Models\ParticipantClassroom;
 use App\Models\ParticipantInvoice;
-use App\Models\ParticipantInvoiceItem;
-use App\Models\ParticipantWaveProgram;
-use App\Models\WaveFeeSetting;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Payment;
 use App\Models\Program;
 use App\Models\Wave;
-use App\Models\Classroom;
-use App\Models\Payment;
+use App\Models\PortalFeatureSetting;
+use App\Services\ParticipantFeeInvoiceSyncService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ParticipantInvoiceController extends Controller
 {
+    public function __construct(private ParticipantFeeInvoiceSyncService $syncService) {}
+
+    // Ganti HANYA method index() pada ParticipantInvoiceController dengan method ini.
+    // Method ini mempertahankan daftar tagihan, pembayaran, dan tagihan asrama.
     public function index(Request $request)
     {
         $programs = Program::orderBy('name')->get();
-
         $waves = Wave::orderBy('name')->get();
 
         $classrooms = Classroom::whereHas('waveProgram', function ($query) use ($request) {
-            $query->where('wave_id', $request->wave_id);
+            if ($request->filled('wave_id')) {
+                $query->where('wave_id', $request->wave_id);
+            }
         })
             ->orderBy('name')
             ->get();
 
         $participants = collect();
-
         $payments = collect();
+        $dormitoryCharges = collect();
 
         if ($request->filled('classroom_id')) {
-
             $participants = ParticipantClassroom::with([
                 'participantWaveProgram.participant.user',
                 'participantWaveProgram.waveProgram.program',
                 'classroom.waveProgram.wave',
-                'invoice',
+                'invoice.items',
             ])
                 ->where('classroom_id', $request->classroom_id)
                 ->get();
 
             $payments = Payment::with([
                 'invoice.participantClassroom.participantWaveProgram.participant.user',
-                'receiver'
+                'receiver',
             ])
-                ->whereHas('invoice.participantClassroom', function ($q) use ($request) {
-                    $q->where('classroom_id', $request->classroom_id);
+                ->whereHas('invoice.participantClassroom', function ($query) use ($request) {
+                    $query->where('classroom_id', $request->classroom_id);
                 })
                 ->latest('payment_date')
                 ->get();
+
+            $dormitoryCharges = DormitoryMonthlyCharge::with([
+                'participant.user',
+                'payments',
+            ])
+                ->whereHas('participantWaveProgram.participantClassroom', function ($query) use ($request) {
+                    $query->where('classroom_id', $request->classroom_id);
+                })
+                ->orderByDesc('billing_year')
+                ->orderByDesc('billing_month')
+                ->orderBy('participant_id')
+                ->get();
         }
 
-        return view(
-            'finance.participant-invoices.index',
-            compact(
-                'programs',
-                'waves',
-                'classrooms',
-                'participants',
-                'payments'
-            )
+        $participantPaymentButtonEnabled = PortalFeatureSetting::isEnabled(
+            PortalFeatureSetting::PARTICIPANT_PAYMENT_BUTTON
         );
+
+        return view('finance.participant-invoices.index', compact(
+            'programs',
+            'waves',
+            'classrooms',
+            'participants',
+            'payments',
+            'dormitoryCharges',
+            'participantPaymentButtonEnabled'
+        ));
     }
 
-    public function show(
-        ParticipantInvoice $participantInvoice
-    ) {
-
+    public function show(ParticipantInvoice $participantInvoice)
+    {
         $participantInvoice->load([
             'items',
             'payments.receiver',
@@ -80,505 +97,54 @@ class ParticipantInvoiceController extends Controller
             'participantClassroom.classroom.waveProgram.wave',
         ]);
 
-        return view(
-            'finance.participant-invoices.partials.show',
-            compact('participantInvoice')
-        );
+        return view('finance.participant-invoices.partials.show', compact('participantInvoice'));
     }
 
-    public function generate(ParticipantClassroom $participantClassroom)
+    public function finalize(ParticipantInvoice $participantInvoice)
     {
-        $invoice = $participantClassroom->invoice;
+        $alreadyFinal = DB::transaction(function () use ($participantInvoice) {
+            $invoice = ParticipantInvoice::query()
+                ->whereKey($participantInvoice->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        try {
-
-            $this->generateInvoice($participantClassroom);
-        } catch (\Exception $e) {
-
-            return back()->with(
-                'warning',
-                $e->getMessage()
-            );
-        }
-
-        if ($invoice) {
-
-            return back()->with(
-                'success',
-                'Tagihan peserta berhasil diperbarui.'
-            );
-        }
-
-        return back()->with(
-            'success',
-            'Tagihan peserta berhasil dibuat.'
-        );
-    }
-
-    public function generateAll(Request $request)
-    {
-        $participants = ParticipantClassroom::with([
-            'participantWaveProgram.participant.user',
-            'participantWaveProgram.waveProgram.program',
-            'participantWaveProgram.waveProgram.wave',
-            'invoice',
-        ])
-            ->where('classroom_id', $request->classroom_id)
-            ->get();
-
-        $created = 0;
-        $updated = 0;
-        $failed = [];
-
-        foreach ($participants as $participant) {
-
-            $hadInvoice = $participant->invoice !== null;
-
-            try {
-
-                $this->generateInvoice($participant);
-
-                if ($hadInvoice) {
-                    $updated++;
-                } else {
-                    $created++;
-                }
-            } catch (\Exception $e) {
-
-                $failed[] = $e->getMessage();
-            }
-        }
-
-
-        /*
-    |--------------------------------------------------------------------------
-    | PESAN HASIL GENERATE
-    |--------------------------------------------------------------------------
-    */
-
-        $messages = [];
-
-
-        if ($created > 0) {
-
-            $messages[] =
-                "{$created} tagihan baru berhasil dibuat.";
-        }
-
-
-        if ($updated > 0) {
-
-            $messages[] =
-                "{$updated} tagihan berhasil diperbarui.";
-        }
-
-
-        if (count($failed) > 0) {
-
-            $messages[] =
-                count($failed)
-                . " tagihan gagal diperbarui karena total tagihan lebih kecil dari pembayaran yang sudah diterima.";
-        }
-
-
-        /*
-    |--------------------------------------------------------------------------
-    | REDIRECT
-    |--------------------------------------------------------------------------
-    */
-
-        return back()
-            ->with('generate_messages', $messages)
-            ->with('generate_failed', $failed);
-    }
-
-    public function unfinal(ParticipantInvoice $participantInvoice)
-    {
-        $participantInvoice->update([
-            'is_final' => false,
-        ]);
-
-        return back()->with(
-            'success',
-            'Invoice berhasil dibuka kembali dan sekarang berstatus Draft.'
-        );
-    }
-
-    private function generateInvoice(
-        ParticipantClassroom $participantClassroom
-    ) {
-        return DB::transaction(function () use ($participantClassroom) {
-
-            /*
-        |--------------------------------------------------------------------------
-        | AMBIL DATA PROGRAM & GELOMBANG
-        |--------------------------------------------------------------------------
-        */
-
-            $participantWaveProgram = $participantClassroom
-                ->participantWaveProgram;
-
-            $waveProgram = $participantWaveProgram
-                ->waveProgram;
-
-            $participantId = $participantWaveProgram
-                ->participant_id;
-
-            $programId = $waveProgram->program_id;
-            $waveId = $waveProgram->wave_id;
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | TENTUKAN PEMILIK BIAYA GELOMBANG
-        |--------------------------------------------------------------------------
-        |
-        | Satu peserta dapat mengikuti beberapa program
-        | dalam satu gelombang.
-        |
-        | Biaya gelombang hanya dimasukkan ke SATU invoice.
-        |
-        | Kita gunakan ParticipantWaveProgram dengan ID terkecil
-        | sebagai pemilik biaya gelombang.
-        |
-        */
-
-            $waveFeeOwnerId = ParticipantWaveProgram::where(
-                'participant_id',
-                $participantId
-            )
-                ->whereHas('waveProgram', function ($query) use ($waveId) {
-
-                    $query->where('wave_id', $waveId);
-                })
-                ->orderBy('id')
-                ->value('id');
-
-
-            $isWaveFeeOwner =
-                $participantWaveProgram->id == $waveFeeOwnerId;
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | AMBIL / BUAT INVOICE
-        |--------------------------------------------------------------------------
-        */
-
-            $invoice = ParticipantInvoice::firstOrCreate(
-                [
-                    'participant_classroom_id'
-                    => $participantClassroom->id,
-                ],
-                [
-                    'total_amount' => 0,
-                    'paid_amount' => 0,
-                    'status' => 'Belum Bayar',
-                    'is_final' => false,
-                ]
-            );
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | HAPUS ITEM INVOICE LAMA
-        |--------------------------------------------------------------------------
-        */
-
-            $invoice->items()->delete();
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | AMBIL BIAYA GELOMBANG
-        |--------------------------------------------------------------------------
-        */
-
-            $waveFees = collect();
-
-            if ($isWaveFeeOwner) {
-
-                $waveFees = WaveFeeSetting::where(
-                    'wave_id',
-                    $waveId
-                )->get();
+            if ($invoice->is_final) {
+                return true;
             }
 
-
-            /*
-        |--------------------------------------------------------------------------
-        | AMBIL BIAYA PROGRAM
-        |--------------------------------------------------------------------------
-        */
-
-            $programFees = FeeSetting::where(
-                'program_id',
-                $programId
-            )
-                ->where(
-                    'wave_id',
-                    $waveId
-                )
-                ->get();
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | HITUNG BIAYA PROGRAM
-        |--------------------------------------------------------------------------
-        */
-
-            $standardProgramFee = $programFees->sum('amount');
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | AGREED FEE
-        |--------------------------------------------------------------------------
-        */
-
-            $agreedFee = $participantWaveProgram->agreed_fee;
-
-            if ($agreedFee !== null) {
-
-                $programTotal = (float) $agreedFee;
-            } else {
-
-                $programTotal = (float) $standardProgramFee;
-            }
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | TOTAL AWAL
-        |--------------------------------------------------------------------------
-        */
-
-            $total =
-                $waveFees->sum('amount')
-                + $programTotal;
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | ITEM BIAYA GELOMBANG
-        |--------------------------------------------------------------------------
-        |
-        | Hanya invoice yang menjadi pemilik Wave Fee
-        | yang akan mendapatkan item ini.
-        |
-        */
-
-            foreach ($waveFees as $fee) {
-
-                ParticipantInvoiceItem::create([
-
-                    'participant_invoice_id'
-                    => $invoice->id,
-
-                    'source'
-                    => 'Wave',
-
-                    'fee_name'
-                    => $fee->fee_name,
-
-                    'amount'
-                    => $fee->amount,
-
-                    'is_required'
-                    => strcasecmp(
-                        $fee->fee_name,
-                        'Pendaftaran'
-                    ) === 0,
-
+            if (! $invoice->items()->exists()) {
+                throw ValidationException::withMessages([
+                    'invoice' => 'Invoice belum memiliki rincian biaya. Terapkan biaya kepada peserta terlebih dahulu.',
                 ]);
             }
 
+            $this->syncService->recalculateInvoice($invoice);
+            $invoice->update(['is_final' => true]);
 
-            /*
-        |--------------------------------------------------------------------------
-        | ITEM BIAYA PROGRAM
-        |--------------------------------------------------------------------------
-        */
-
-            if ($agreedFee !== null) {
-
-                ParticipantInvoiceItem::create([
-
-                    'participant_invoice_id'
-                    => $invoice->id,
-
-                    'source'
-                    => 'Program',
-
-                    'fee_name'
-                    => 'Biaya Program (Penyesuaian Khusus)',
-
-                    'amount'
-                    => $programTotal,
-
-                    'is_required'
-                    => false,
-
-                ]);
-            } else {
-
-                foreach ($programFees as $fee) {
-
-                    ParticipantInvoiceItem::create([
-
-                        'participant_invoice_id'
-                        => $invoice->id,
-
-                        'source'
-                        => 'Program',
-
-                        'fee_name'
-                        => $fee->fee_name,
-
-                        'amount'
-                        => $fee->amount,
-
-                        'is_required'
-                        => false,
-
-                    ]);
-                }
-            }
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | DISKON
-        |--------------------------------------------------------------------------
-        */
-
-            $discount = (float) (
-                $participantWaveProgram->discount ?? 0
-            );
-
-            if ($discount > 0) {
-
-                ParticipantInvoiceItem::create([
-
-                    'participant_invoice_id'
-                    => $invoice->id,
-
-                    'source'
-                    => 'Diskon',
-
-                    'fee_name'
-                    => 'Diskon',
-
-                    'amount'
-                    => -$discount,
-
-                    'is_required'
-                    => false,
-
-                ]);
-
-                $total -= $discount;
-            }
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | AMBIL TOTAL PEMBAYARAN YANG SUDAH ADA
-        |--------------------------------------------------------------------------
-        */
-
-            $paidAmount = (float) $invoice
-                ->payments()
-                ->sum('amount');
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | CEK TOTAL BARU
-        |--------------------------------------------------------------------------
-        */
-
-            if ($paidAmount > $total) {
-
-                $participantName = $participantWaveProgram
-                    ->participant
-                    ->user
-                    ->name;
-
-                throw new \Exception(
-
-                    "Peserta {$participantName}: total tagihan baru Rp "
-                        . number_format(
-                            $total,
-                            0,
-                            ',',
-                            '.'
-                        )
-                        . " lebih kecil dari pembayaran yang sudah diterima Rp "
-                        . number_format(
-                            $paidAmount,
-                            0,
-                            ',',
-                            '.'
-                        )
-                );
-            }
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | TENTUKAN STATUS
-        |--------------------------------------------------------------------------
-        */
-
-            if ($paidAmount <= 0) {
-
-                $status = 'Belum Bayar';
-            } elseif ($paidAmount >= $total) {
-
-                $status = 'Lunas';
-            } else {
-
-                $status = 'Sebagian';
-            }
-
-
-            /*
-        |--------------------------------------------------------------------------
-        | UPDATE INVOICE
-        |--------------------------------------------------------------------------
-        */
-
-            $invoice->update([
-
-                'total_amount'
-                => $total,
-
-                'paid_amount'
-                => $paidAmount,
-
-                'status'
-                => $status,
-
-            ]);
-
-
-            return $invoice;
+            return false;
         });
+
+        if ($alreadyFinal) {
+            return back()->with('warning', 'Tagihan peserta tersebut sudah berstatus final.');
+        }
+
+        return back()->with('success', 'Tagihan berhasil difinalkan dan sekarang dapat dilihat oleh peserta.');
     }
 
-    public function destroy(
-        ParticipantInvoice $participantInvoice
-    ) {
+    public function destroy(ParticipantInvoice $participantInvoice)
+    {
+        if ($participantInvoice->payments()->exists()) {
+            return back()->with('error', 'Invoice tidak dapat dihapus karena sudah memiliki riwayat pembayaran.');
+        }
+
+        if ($participantInvoice->is_final) {
+            return back()->with('error', 'Invoice final tidak dapat dihapus. Buka kembali invoice hanya melalui prosedur koreksi yang berwenang.');
+        }
+
         $participantInvoice->delete();
 
-        return redirect()
-            ->route('finance.participant-invoices.index')
-            ->with(
-                'success',
-                'Tagihan berhasil dihapus.'
-            );
+        return redirect()->route('finance.participant-invoices.index')
+            ->with('success', 'Invoice draft berhasil dihapus. Rincian biaya peserta tetap tersimpan dan invoice dapat dibuat kembali otomatis.');
     }
 
     public function whatsappData(ParticipantInvoice $participantInvoice)
@@ -590,91 +156,41 @@ class ParticipantInvoiceController extends Controller
             'participantClassroom.classroom.waveProgram.wave',
         ]);
 
-        $user = $participantInvoice
-            ->participantClassroom
-            ->participantWaveProgram
-            ->participant
-            ->user;
-
-        $program = $participantInvoice
-            ->participantClassroom
-            ->participantWaveProgram
-            ->waveProgram
-            ->program
-            ->name;
-
-        $wave = $participantInvoice
-            ->participantClassroom
-            ->classroom
-            ->waveProgram
-            ->wave
-            ->name;
+        $user = $participantInvoice->participantClassroom->participantWaveProgram->participant->user;
+        $program = $participantInvoice->participantClassroom->participantWaveProgram->waveProgram->program->name;
+        $wave = $participantInvoice->participantClassroom->classroom->waveProgram->wave->name;
 
         $detail = '';
-
         foreach ($participantInvoice->items as $item) {
-
-            $detail .= "• {$item->fee_name} : Rp "
-                . number_format($item->amount, 0, ',', '.')
-                . "\n";
+            $detail .= "• {$item->fee_name} : Rp " . number_format($item->amount, 0, ',', '.') . "\n";
         }
 
-        $total = number_format(
-            $participantInvoice->total_amount,
-            0,
-            ',',
-            '.'
-        );
+        $total = number_format($participantInvoice->total_amount, 0, ',', '.');
+        $paid = number_format($participantInvoice->paid_amount, 0, ',', '.');
+        $remaining = number_format($participantInvoice->total_amount - $participantInvoice->paid_amount, 0, ',', '.');
 
-        $paid = number_format(
-            $participantInvoice->paid_amount,
-            0,
-            ',',
-            '.'
-        );
-
-        $remaining = number_format(
-            $participantInvoice->total_amount - $participantInvoice->paid_amount,
-            0,
-            ',',
-            '.'
-        );
-
-        $message = "Yth. {$user->name},
-
-Berikut informasi tagihan Anda.
-
-Program: {$program}
-Gelombang: {$wave}
-
-=========================
-RINCIAN BIAYA
-=========================
-
-{$detail}
-=========================
-
-Total Tagihan: Rp {$total}
-Sudah Dibayar: Rp {$paid}
-Sisa Tagihan: Rp {$remaining}";
+        $message = "Yth. {$user->name},\n\nBerikut informasi tagihan Anda.\n\nProgram: {$program}\nGelombang: {$wave}\n\n=========================\nRINCIAN BIAYA\n=========================\n\n{$detail}\n=========================\n\nTotal Tagihan: Rp {$total}\nSudah Dibayar: Rp {$paid}\nSisa Tagihan: Rp {$remaining}";
 
         return response()->json([
-            'id'      => $participantInvoice->id,
-            'name'    => $user->name,
-            'phone'   => $user->phone,
+            'id' => $participantInvoice->id,
+            'name' => $user->name,
+            'phone' => $user->phone,
             'message' => $message,
         ]);
     }
 
+    /**
+     * Menampilkan invoice pendidikan final dan tagihan Asrama milik peserta login.
+     */
+    // Ganti HANYA method myInvoices() dengan method berikut.
+    // Versi ini mempertahankan tagihan pendidikan + tagihan asrama yang digunakan
+    // pada UI akun peserta Tailwind dari patch sebelumnya.
     public function myInvoices()
     {
         $participant = Auth::user()->participant;
 
-        if (!$participant) {
-            abort(
-                403,
-                'Akun ini belum terhubung dengan data peserta.'
-            );
+        if (! $participant) {
+            abort(403, 'Akun ini belum terhubung dengan data peserta.');
         }
 
         $invoices = ParticipantInvoice::with([
@@ -684,50 +200,97 @@ Sisa Tagihan: Rp {$remaining}";
             'payments',
         ])
             ->where('is_final', true)
-            ->whereHas(
-                'participantClassroom.participantWaveProgram',
-                function ($query) use ($participant) {
-
-                    $query->where(
-                        'participant_id',
-                        $participant->id
-                    );
-                }
-            )
-            ->orderByRaw("
-                            CASE
-                                WHEN status = 'Belum Bayar' THEN 1
-                                WHEN status = 'Sebagian' THEN 2
-                                WHEN status = 'Lunas' THEN 3
-                                ELSE 4
-                            END
-                        ")
+            ->whereHas('participantClassroom.participantWaveProgram', function ($query) use ($participant) {
+                $query->where('participant_id', $participant->id);
+            })
+            ->orderByRaw("CASE WHEN status = 'Belum Bayar' THEN 1 WHEN status = 'Sebagian' THEN 2 WHEN status = 'Lunas' THEN 3 ELSE 4 END")
             ->orderByDesc('id')
             ->get();
 
-        return view(
-            'participants.invoices.index',
-            compact('invoices')
+        $dormitoryCharges = DormitoryMonthlyCharge::query()
+            ->with(['payments' => function ($query) {
+                $query->orderBy('payment_date')->orderBy('id');
+            }])
+            ->where('participant_id', $participant->id)
+            ->where('status', '!=', 'Dibatalkan')
+            ->orderByDesc('billing_year')
+            ->orderByDesc('billing_month')
+            ->orderByDesc('id')
+            ->get();
+
+        $dormitorySummary = [
+            'total' => (float) $dormitoryCharges->sum('amount'),
+            'paid' => (float) $dormitoryCharges->sum('paid_amount'),
+            'remaining' => (float) $dormitoryCharges->sum(function ($charge) {
+                return max(0, (float) $charge->amount - (float) $charge->paid_amount);
+            }),
+        ];
+
+        $participantPaymentButtonEnabled = PortalFeatureSetting::isEnabled(
+            PortalFeatureSetting::PARTICIPANT_PAYMENT_BUTTON
         );
+
+        return view('participants.invoices.index', compact(
+            'invoices',
+            'dormitoryCharges',
+            'dormitorySummary',
+            'participantPaymentButtonEnabled'
+        ));
     }
 
-    public function finalize(ParticipantInvoice $participantInvoice)
-    {
-        if ($participantInvoice->is_final) {
 
-            return back()->with(
-                'warning',
-                'Tagihan peserta tersebut sudah berstatus final.'
-            );
+    public function unfinalize(ParticipantInvoice $participantInvoice)
+    {
+        $result = DB::transaction(function () use ($participantInvoice) {
+            $invoice = ParticipantInvoice::query()
+                ->whereKey($participantInvoice->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $invoice->is_final) {
+                return 'already_draft';
+            }
+
+            // Invoice yang sudah memiliki pembayaran tidak boleh dibatalkan final.
+            if ($invoice->payments()->exists() || (float) $invoice->paid_amount > 0) {
+                throw ValidationException::withMessages([
+                    'invoice' => 'Invoice tidak dapat dibatalkan final karena sudah memiliki pembayaran. Gunakan prosedur penyesuaian tagihan.',
+                ]);
+            }
+
+            $invoice->update([
+                'is_final' => false,
+            ]);
+
+            return 'success';
+        });
+
+        if ($result === 'already_draft') {
+            return back()->with('warning', 'Invoice tersebut sudah berstatus draft.');
         }
 
-        $participantInvoice->update([
-            'is_final' => true,
+        return back()->with('success', 'Finalisasi invoice berhasil dibatalkan. Invoice sekarang berstatus draft dan dapat diedit kembali.');
+    }
+
+    // Tambahkan method ini di dalam class ParticipantInvoiceController.
+    public function updatePaymentButtonSetting(Request $request)
+    {
+        $validated = $request->validate([
+            'is_enabled' => ['required', 'boolean'],
         ]);
+
+        $isEnabled = (bool) $validated['is_enabled'];
+
+        PortalFeatureSetting::query()->updateOrCreate(
+            ['key' => PortalFeatureSetting::PARTICIPANT_PAYMENT_BUTTON],
+            ['is_enabled' => $isEnabled]
+        );
 
         return back()->with(
             'success',
-            'Tagihan berhasil difinalkan dan sekarang dapat dilihat oleh peserta.'
+            $isEnabled
+                ? 'Tombol Bayar Sekarang berhasil diaktifkan untuk seluruh peserta.'
+                : 'Tombol Bayar Sekarang berhasil dinonaktifkan untuk seluruh peserta.'
         );
     }
 }

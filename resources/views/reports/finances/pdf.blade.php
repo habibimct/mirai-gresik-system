@@ -383,7 +383,7 @@
 
     <div class="section-title">
 
-        A. DAFTAR TAGIHAN PESERTA
+        A. DAFTAR TAGIHAN PENDIDIKAN
 
     </div>
 
@@ -509,13 +509,60 @@
     </table>
 
 
+
+
     {{-- =====================================================
-     B. TAGIHAN TIAP PESERTA
+         A2. DAFTAR TAGIHAN ASRAMA
+    ====================================================== --}}
+
+    <div class="section-title">
+        A2. DAFTAR TAGIHAN ASRAMA
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th width="35">No</th>
+                <th>No. Tagihan</th>
+                <th>Nama Peserta</th>
+                <th>Periode</th>
+                <th>Program</th>
+                <th>Kelas</th>
+                <th>Jenis Biaya</th>
+                <th width="80">Total</th>
+                <th width="80">Dibayar</th>
+                <th width="80">Sisa</th>
+                <th width="65">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($dormitoryCharges as $charge)
+                <tr>
+                    <td class="text-center">{{ $loop->iteration }}</td>
+                    <td>{{ $charge->invoice_number }}</td>
+                    <td>{{ $charge->participant?->user?->name ?? '-' }}</td>
+                    <td>{{ \Carbon\Carbon::createFromDate((int) $charge->billing_year, (int) $charge->billing_month, 1)->translatedFormat('F Y') }}</td>
+                    <td>{{ $charge->participantWaveProgram?->waveProgram?->program?->name ?? '-' }}</td>
+                    <td>{{ $charge->participantWaveProgram?->participantClassroom?->classroom?->name ?? '-' }}</td>
+                    <td>{{ $charge->fee_name }}</td>
+                    <td class="text-right nowrap">{{ number_format((float) $charge->amount, 0, ',', '.') }}</td>
+                    <td class="text-right nowrap">{{ number_format((float) $charge->paid_amount, 0, ',', '.') }}</td>
+                    <td class="text-right nowrap">{{ number_format(max(0, (float) $charge->amount - (float) $charge->paid_amount), 0, ',', '.') }}</td>
+                    <td class="text-center">{{ $charge->status }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="11" class="text-center">Tidak terdapat data tagihan asrama.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- =====================================================
+     B. REKAP TAGIHAN TIAP PESERTA (PENDIDIKAN + ASRAMA)
     ====================================================== --}}
 
     <div class="section-title">
 
-        B. TAGIHAN TIAP PESERTA
+        B. REKAP TAGIHAN TIAP PESERTA (PENDIDIKAN + ASRAMA)
 
     </div>
 
@@ -622,12 +669,12 @@
 
 
     {{-- =====================================================
-         C. RIWAYAT PEMBAYARAN
+         C. RIWAYAT PEMBAYARAN PENDIDIKAN
     ====================================================== --}}
 
     <div class="section-title">
 
-        C. RIWAYAT PEMBAYARAN
+        C. RIWAYAT PEMBAYARAN PENDIDIKAN
 
     </div>
 
@@ -744,6 +791,55 @@
     </table>
 
 
+
+
+    {{-- =====================================================
+         C2. RIWAYAT PEMBAYARAN ASRAMA
+    ====================================================== --}}
+
+    <div class="section-title">
+        C2. RIWAYAT PEMBAYARAN ASRAMA
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th width="35">No</th>
+                <th width="75">Tanggal</th>
+                <th>Peserta</th>
+                <th>Periode</th>
+                <th>Jenis Biaya</th>
+                <th>Metode</th>
+                <th width="90">Nominal</th>
+                <th>Petugas</th>
+                <th>Referensi</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($dormitoryPayments as $payment)
+                <tr>
+                    <td class="text-center">{{ $loop->iteration }}</td>
+                    <td class="text-center">{{ \Carbon\Carbon::parse($payment->payment_date)->format('d-m-Y') }}</td>
+                    <td>{{ $payment->charge?->participant?->user?->name ?? '-' }}</td>
+                    <td>
+                        @if ($payment->charge)
+                            {{ \Carbon\Carbon::createFromDate((int) $payment->charge->billing_year, (int) $payment->charge->billing_month, 1)->translatedFormat('F Y') }}
+                        @else
+                            -
+                        @endif
+                    </td>
+                    <td>{{ $payment->charge?->fee_name ?? 'Asrama' }}</td>
+                    <td class="text-center">{{ $payment->payment_method ?? '-' }}</td>
+                    <td class="text-right nowrap">{{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
+                    <td>{{ $payment->receiver?->name ?? '-' }}</td>
+                    <td>{{ $payment->reference ?? '-' }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="9" class="text-center">Tidak terdapat data pembayaran asrama.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
     {{-- =====================================================
          RINGKASAN + TANDA TANGAN
          SATU BLOK
@@ -755,31 +851,15 @@
         {{-- RINGKASAN --}}
 
         <table class="summary">
-            <tr>
-                <td class="summary-label">
-                    Total Tagihan
-                </td>
-                <td class="text-right">
-                    {{ number_format($totalInvoice, 0, ',', '.') }}
-                </td>
-            </tr>
-            <tr>
-                <td class="summary-label">
-                    Total Dibayar
-                </td>
-                <td class="text-right">
-                    {{ number_format($totalPaid, 0, ',', '.') }}
-                </td>
-            </tr>
-
-            <tr class="summary-total">
-                <td class="summary-label">
-                    Sisa Tagihan
-                </td>
-                <td class="text-right">
-                    {{ number_format($totalRemaining, 0, ',', '.') }}
-                </td>
-            </tr>
+            <tr><td class="summary-label">Tagihan Pendidikan</td><td class="text-right">{{ number_format($totalEducationInvoice, 0, ',', '.') }}</td></tr>
+            <tr><td class="summary-label">Tagihan Asrama</td><td class="text-right">{{ number_format($totalDormitoryInvoice, 0, ',', '.') }}</td></tr>
+            <tr class="summary-total"><td class="summary-label">Total Tagihan</td><td class="text-right">{{ number_format($totalInvoice, 0, ',', '.') }}</td></tr>
+            <tr><td class="summary-label">Dibayar Pendidikan</td><td class="text-right">{{ number_format($totalEducationPaid, 0, ',', '.') }}</td></tr>
+            <tr><td class="summary-label">Dibayar Asrama</td><td class="text-right">{{ number_format($totalDormitoryPaid, 0, ',', '.') }}</td></tr>
+            <tr class="summary-total"><td class="summary-label">Total Dibayar</td><td class="text-right">{{ number_format($totalPaid, 0, ',', '.') }}</td></tr>
+            <tr><td class="summary-label">Sisa Pendidikan</td><td class="text-right">{{ number_format($totalEducationRemaining, 0, ',', '.') }}</td></tr>
+            <tr><td class="summary-label">Sisa Asrama</td><td class="text-right">{{ number_format($totalDormitoryRemaining, 0, ',', '.') }}</td></tr>
+            <tr class="summary-total"><td class="summary-label">Total Sisa Tagihan</td><td class="text-right">{{ number_format($totalRemaining, 0, ',', '.') }}</td></tr>
         </table>
 
 

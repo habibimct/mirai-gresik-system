@@ -119,9 +119,13 @@
                     theme="warning" />
             </div>
         </div>
+        <small class="text-muted d-block mt-1 mb-3">
+            Ringkasan di atas merupakan gabungan tagihan pendidikan dan tagihan asrama.
+            Rincian kedua jenis tagihan serta riwayat pembayarannya ditampilkan terpisah di bawah.
+        </small>
     </div>
 
-    <x-adminlte-card title="Daftar Tagihan Peserta" theme="primary">
+    <x-adminlte-card title="Daftar Tagihan Pendidikan" theme="primary">
         <div class="mb-3">
 
             <a href="{{ route('reports.finances.export-excel', request()->query()) }}" class="btn btn-success">
@@ -202,6 +206,51 @@
             </table>
         </div>
 
+    </x-adminlte-card>
+
+
+
+    <x-adminlte-card title="Daftar Tagihan Asrama" theme="warning">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>No. Tagihan</th>
+                        <th>Peserta</th>
+                        <th>Periode</th>
+                        <th>Program</th>
+                        <th>Kelas</th>
+                        <th>Jenis Biaya</th>
+                        <th>Tagihan</th>
+                        <th>Dibayar</th>
+                        <th>Sisa</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($dormitoryCharges as $charge)
+                        <tr>
+                            <td>{{ $loop->iteration }}</td>
+                            <td>{{ $charge->invoice_number }}</td>
+                            <td>{{ $charge->participant?->user?->name ?? '-' }}</td>
+                            <td>{{ \Carbon\Carbon::createFromDate((int) $charge->billing_year, (int) $charge->billing_month, 1)->translatedFormat('F Y') }}</td>
+                            <td>{{ $charge->participantWaveProgram?->waveProgram?->program?->name ?? '-' }}</td>
+                            <td>{{ $charge->participantWaveProgram?->participantClassroom?->classroom?->name ?? '-' }}</td>
+                            <td>{{ $charge->fee_name }}</td>
+                            <td>Rp {{ number_format((float) $charge->amount, 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format((float) $charge->paid_amount, 0, ',', '.') }}</td>
+                            <td>Rp {{ number_format(max(0, (float) $charge->amount - (float) $charge->paid_amount), 0, ',', '.') }}</td>
+                            <td>{{ $charge->status }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="11" class="text-center text-muted">Belum ada tagihan asrama.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </x-adminlte-card>
 
     <x-adminlte-card title="Tagihan Tiap Peserta" theme="info">
@@ -300,7 +349,7 @@
 
     </x-adminlte-card>
 
-    <x-adminlte-card title="Riwayat Pembayaran" theme="success">
+    <x-adminlte-card title="Riwayat Pembayaran Pendidikan" theme="success">
         <div class="table-responsive">
             <table class="table table-bordered table-hover">
 
@@ -351,6 +400,52 @@
 
                 </tbody>
 
+            </table>
+        </div>
+    </x-adminlte-card>
+
+
+    <x-adminlte-card title="Riwayat Pembayaran Asrama" theme="warning">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Tanggal</th>
+                        <th>Peserta</th>
+                        <th>Periode</th>
+                        <th>Jenis Biaya</th>
+                        <th>Nominal</th>
+                        <th>Metode</th>
+                        <th>Petugas</th>
+                        <th>Referensi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($dormitoryPayments as $payment)
+                        <tr>
+                            <td>{{ $loop->iteration }}</td>
+                            <td>{{ \Carbon\Carbon::parse($payment->payment_date)->format('d-m-Y') }}</td>
+                            <td>{{ $payment->charge?->participant?->user?->name ?? '-' }}</td>
+                            <td>
+                                @if ($payment->charge)
+                                    {{ \Carbon\Carbon::createFromDate((int) $payment->charge->billing_year, (int) $payment->charge->billing_month, 1)->translatedFormat('F Y') }}
+                                @else
+                                    -
+                                @endif
+                            </td>
+                            <td>{{ $payment->charge?->fee_name ?? 'Asrama' }}</td>
+                            <td>Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
+                            <td>{{ $payment->payment_method ?? '-' }}</td>
+                            <td>{{ $payment->receiver?->name ?? '-' }}</td>
+                            <td>{{ $payment->reference ?? '-' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">Belum ada riwayat pembayaran asrama.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
             </table>
         </div>
     </x-adminlte-card>

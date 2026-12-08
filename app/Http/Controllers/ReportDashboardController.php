@@ -435,10 +435,56 @@ class ReportDashboardController extends Controller
 
         $invoiceBase = $invoiceQuery();
 
-        // Total nominal tagihan final yang dibuat pada periode.
-        $totalInvoice = (clone $invoiceBase)
+        /*
+        |--------------------------------------------------------------------------
+        | QUERY DASAR TAGIHAN ASRAMA
+        |--------------------------------------------------------------------------
+        | Tagihan asrama terhubung ke pendaftaran program (PWP), bukan langsung
+        | ke kelas. Filter kelas diterapkan dengan whereExists agar satu tagihan
+        | tidak terhitung berulang apabila PWP memiliki beberapa catatan kelas.
+        |--------------------------------------------------------------------------
+        */
+        $dormitoryChargeQuery = function () use ($request) {
+            $query = DB::table('dormitory_monthly_charges as dmc')
+                ->join('participant_wave_programs as pwp', 'pwp.id', '=', 'dmc.participant_wave_program_id')
+                ->join('wave_programs as wp', 'wp.id', '=', 'pwp.wave_program_id')
+                ->where('dmc.status', '!=', 'Dibatalkan');
+
+            if ($request->filled('program_id')) {
+                $query->where('wp.program_id', $request->program_id);
+            }
+
+            if ($request->filled('wave_id')) {
+                $query->where('wp.wave_id', $request->wave_id);
+            }
+
+            if ($request->filled('classroom_id')) {
+                $query->whereExists(function ($subquery) use ($request) {
+                    $subquery->select(DB::raw(1))
+                        ->from('participant_classrooms as pc_dormitory_filter')
+                        ->whereColumn(
+                            'pc_dormitory_filter.participant_wave_program_id',
+                            'dmc.participant_wave_program_id'
+                        )
+                        ->where('pc_dormitory_filter.classroom_id', $request->classroom_id);
+                });
+            }
+
+            return $query;
+        };
+
+        $dormitoryChargeBase = $dormitoryChargeQuery();
+
+        // Tagihan yang dibuat dalam periode: pendidikan dan asrama dihitung terpisah dahulu.
+        $totalInvoiceEducation = (float) (clone $invoiceBase)
             ->whereBetween('pi.created_at', [$startDateTime, $endDateTime])
             ->sum('pi.total_amount');
+
+        $totalInvoiceDormitory = (float) (clone $dormitoryChargeBase)
+            ->whereBetween('dmc.created_at', [$startDateTime, $endDateTime])
+            ->sum('dmc.amount');
+
+        $totalInvoice = $totalInvoiceEducation + $totalInvoiceDormitory;
 
         // Total pembayaran yang benar-benar tercatat pada periode.
         $paymentQuery = DB::table('payments as pay')
@@ -476,15 +522,53 @@ class ReportDashboardController extends Controller
             $paymentQuery->where('pc.classroom_id', $request->classroom_id);
         }
 
-        $totalPaid = (clone $paymentQuery)->sum('pay.amount');
+        $totalPaidEducation = (float) (clone $paymentQuery)->sum('pay.amount');
 
-        // Piutang saat ini dari seluruh tagihan final sesuai filter.
-        // Ini merupakan posisi sekarang, bukan posisi historis akhir periode.
-        $totalRemaining = (clone $invoiceBase)
+        // Pembayaran asrama mengikuti tanggal transaksi pada dormitory_charge_payments.
+        $dormitoryPaymentQuery = DB::table('dormitory_charge_payments as dcp')
+            ->join('dormitory_monthly_charges as dmc', 'dmc.id', '=', 'dcp.dormitory_monthly_charge_id')
+            ->join('participant_wave_programs as pwp', 'pwp.id', '=', 'dmc.participant_wave_program_id')
+            ->join('wave_programs as wp', 'wp.id', '=', 'pwp.wave_program_id')
+            ->where('dmc.status', '!=', 'Dibatalkan')
+            ->whereBetween('dcp.payment_date', [$startDate, $endDate]);
+
+        if ($request->filled('program_id')) {
+            $dormitoryPaymentQuery->where('wp.program_id', $request->program_id);
+        }
+
+        if ($request->filled('wave_id')) {
+            $dormitoryPaymentQuery->where('wp.wave_id', $request->wave_id);
+        }
+
+        if ($request->filled('classroom_id')) {
+            $dormitoryPaymentQuery->whereExists(function ($subquery) use ($request) {
+                $subquery->select(DB::raw(1))
+                    ->from('participant_classrooms as pc_dormitory_payment_filter')
+                    ->whereColumn(
+                        'pc_dormitory_payment_filter.participant_wave_program_id',
+                        'dmc.participant_wave_program_id'
+                    )
+                    ->where('pc_dormitory_payment_filter.classroom_id', $request->classroom_id);
+            });
+        }
+
+        $totalPaidDormitory = (float) (clone $dormitoryPaymentQuery)->sum('dcp.amount');
+        $totalPaid = $totalPaidEducation + $totalPaidDormitory;
+
+        // Piutang saat ini: seluruh tagihan aktif sesuai filter, bukan saldo historis akhir periode.
+        $totalRemainingEducation = (float) (clone $invoiceBase)
             ->selectRaw(
                 'COALESCE(SUM(GREATEST(COALESCE(pi.total_amount, 0) - COALESCE(pi.paid_amount, 0), 0)), 0) as remaining'
             )
             ->value('remaining');
+
+        $totalRemainingDormitory = (float) (clone $dormitoryChargeBase)
+            ->selectRaw(
+                'COALESCE(SUM(GREATEST(COALESCE(dmc.amount, 0) - COALESCE(dmc.paid_amount, 0), 0)), 0) as remaining'
+            )
+            ->value('remaining');
+
+        $totalRemaining = $totalRemainingEducation + $totalRemainingDormitory;
 
 
         /*
@@ -762,6 +846,23 @@ class ReportDashboardController extends Controller
             ->orderBy('w.name')
             ->get();
 
+        // Posisi tagihan asrama per program dan gelombang, terpisah dari tagihan pendidikan.
+        $dormitoryBreakdown = (clone $dormitoryChargeBase)
+            ->join('programs as pr', 'pr.id', '=', 'wp.program_id')
+            ->join('waves as w', 'w.id', '=', 'wp.wave_id')
+            ->select(
+                'pr.name as program_name',
+                'w.name as wave_name'
+            )
+            ->selectRaw('COUNT(DISTINCT dmc.id) as total_charges')
+            ->selectRaw('COALESCE(SUM(dmc.amount), 0) as total_amount')
+            ->selectRaw('COALESCE(SUM(dmc.paid_amount), 0) as total_paid')
+            ->selectRaw('COALESCE(SUM(GREATEST(COALESCE(dmc.amount, 0) - COALESCE(dmc.paid_amount, 0), 0)), 0) as total_remaining')
+            ->groupBy('pr.name', 'w.name')
+            ->orderBy('pr.name')
+            ->orderBy('w.name')
+            ->get();
+
 
         /*
         |--------------------------------------------------------------------------
@@ -769,15 +870,44 @@ class ReportDashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $paymentBreakdown = (clone $paymentQuery)
+        $educationPaymentBreakdown = (clone $paymentQuery)
             ->selectRaw("COALESCE(pay.payment_type, 'Tidak diketahui') as payment_type")
             ->selectRaw("COALESCE(pay.payment_channel, 'Tidak diketahui') as payment_channel")
             ->selectRaw('COUNT(pay.id) as total_transactions')
             ->selectRaw('SUM(pay.amount) as total_amount')
             ->groupBy('pay.payment_type', 'pay.payment_channel')
-            ->orderBy('pay.payment_type')
-            ->orderBy('pay.payment_channel')
             ->get();
+
+        // Pada pembayaran asrama, payment_method dipetakan ke payment_channel.
+        $dormitoryPaymentBreakdown = (clone $dormitoryPaymentQuery)
+            ->selectRaw("'Asrama' as payment_type")
+            ->selectRaw("COALESCE(dcp.payment_method, 'Tidak diketahui') as payment_channel")
+            ->selectRaw('COUNT(dcp.id) as total_transactions')
+            ->selectRaw('SUM(dcp.amount) as total_amount')
+            ->groupBy('dcp.payment_method')
+            ->get();
+
+        // Gabungkan hasil dua sumber tanpa menggandakan transaksi.
+        $paymentBreakdown = collect()
+            ->concat($educationPaymentBreakdown)
+            ->concat($dormitoryPaymentBreakdown)
+            ->groupBy(function ($row) {
+                return $row->payment_type . '|' . $row->payment_channel;
+            })
+            ->map(function ($rows) {
+                $first = $rows->first();
+
+                return (object) [
+                    'payment_type' => $first->payment_type,
+                    'payment_channel' => $first->payment_channel,
+                    'total_transactions' => (int) $rows->sum('total_transactions'),
+                    'total_amount' => (float) $rows->sum('total_amount'),
+                ];
+            })
+            ->sortBy(function ($row) {
+                return strtolower($row->payment_type . '|' . $row->payment_channel);
+            })
+            ->values();
 
 
         /*
@@ -808,14 +938,21 @@ class ReportDashboardController extends Controller
             'averageScore',
             'averageAttitude',
             'totalInvoice',
+            'totalInvoiceEducation',
+            'totalInvoiceDormitory',
             'totalPaid',
+            'totalPaidEducation',
+            'totalPaidDormitory',
             'totalRemaining',
+            'totalRemainingEducation',
+            'totalRemainingDormitory',
             'participantBreakdown',
             'classBreakdown',
             'attendanceBreakdown',
             'classScoreBreakdown',
             'classAttitudeBreakdown',
             'invoiceBreakdown',
+            'dormitoryBreakdown',
             'paymentBreakdown',
         ));
     }

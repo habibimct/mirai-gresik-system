@@ -9,9 +9,12 @@
                 Pengaturan Biaya
             </h1>
             <p class="text-muted mb-0">
-                Kelola biaya gelombang dan biaya program yang akan digunakan dalam tagihan peserta.
+                Kelola katalog jenis tagihan, nominal standar, serta tarif berdasarkan gelombang dan program.
             </p>
         </div>
+        <a href="{{ route('finance.participant-fees.index') }}" class="btn btn-outline-primary mt-2 mt-md-0">
+            <i class="fas fa-users-cog mr-1"></i> Penerapan Biaya Peserta
+        </a>
     </div>
 @stop
 
@@ -27,6 +30,14 @@
             <button type="button" class="close" data-dismiss="alert">
                 <span>&times;</span>
             </button>
+        </div>
+    @endif
+
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-circle mr-2"></i>
+            {{ session('error') }}
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
         </div>
     @endif
 
@@ -71,12 +82,15 @@
                         Sedangkan --}}
                         <strong>Biaya Program</strong>
                         berlaku khusus untuk kombinasi program dan gelombang.
-                        Semua biaya yang aktif akan digunakan saat membuat atau menghitung ulang invoice peserta.
+                        Jenis tagihan dipilih dari katalog. Nominal tarif dapat berbeda untuk setiap program dan gelombang.
+                        Jenis dengan pola <strong>Berulang · Bulanan · Manajemen Asrama</strong> tetap diterapkan ke peserta, tetapi tidak dimasukkan ke invoice pendidikan satu kali.
                     </small>
                 </div>
             </div>
         </div>
     </div>
+
+    @include('finance.fee-settings.partials.catalog')
 
     {{-- =========================================================
          BIAYA GELOMBANG
@@ -526,11 +540,18 @@
             <input type="hidden" name="program_id" value="{{ request('program_id') }}">
             <input type="hidden" name="wave_id" value="{{ request('wave_id') }}">
 
-            <x-adminlte-input name="fee_name" label="Nama Biaya" placeholder="Contoh: Pelatihan, Asrama, Seragam, Modul"
-                required />
-
-            <x-adminlte-input name="amount" label="Nominal" type="number" min="0" step="1000"
-                placeholder="0" required />
+            <div class="form-group">
+                <label>Jenis Tagihan</label>
+                <select name="fee_type_id" class="form-control fee-type-select" data-amount-target="#createProgramFeeAmount" required>
+                    <option value="">-- Pilih Jenis Tagihan --</option>
+                    @foreach ($feeTypes as $type)
+                        @if ($type->is_active && in_array($type->charge_scope, ['program', 'both'], true))
+                            <option value="{{ $type->id }}" data-default-amount="{{ $type->default_amount }}">{{ $type->name }}</option>
+                        @endif
+                    @endforeach
+                </select>
+            </div>
+            <x-adminlte-input id="createProgramFeeAmount" name="amount" label="Nominal Tarif Program" type="number" min="0" step="1000" placeholder="0" required />
         </form>
 
         <x-slot name="footerSlot">
@@ -554,10 +575,18 @@
             @csrf
             <input type="hidden" name="wave_id" value="{{ request('wave_id') }}">
 
-            <x-adminlte-input name="fee_name" label="Nama Biaya" placeholder="Contoh: Pendaftaran" required />
-
-            <x-adminlte-input name="amount" label="Nominal" type="number" min="0" step="1000"
-                placeholder="0" required />
+            <div class="form-group">
+                <label>Jenis Tagihan</label>
+                <select name="fee_type_id" class="form-control fee-type-select" data-amount-target="#createWaveFeeAmount" required>
+                    <option value="">-- Pilih Jenis Tagihan --</option>
+                    @foreach ($feeTypes as $type)
+                        @if ($type->is_active && in_array($type->charge_scope, ['wave', 'both'], true))
+                            <option value="{{ $type->id }}" data-default-amount="{{ $type->default_amount }}">{{ $type->name }}</option>
+                        @endif
+                    @endforeach
+                </select>
+            </div>
+            <x-adminlte-input id="createWaveFeeAmount" name="amount" label="Nominal Tarif Gelombang" type="number" min="0" step="1000" placeholder="0" required />
         </form>
 
         <x-slot name="footerSlot">
@@ -584,10 +613,18 @@
                 @csrf
                 @method('PUT')
 
-                <x-adminlte-input name="fee_name" label="Nama Biaya" value="{{ $fee->fee_name }}" required />
-
-                <x-adminlte-input name="amount" label="Nominal" type="number" min="0" step="1000"
-                    value="{{ $fee->amount }}" required />
+                <div class="form-group">
+                    <label>Jenis Tagihan</label>
+                    <select name="fee_type_id" class="form-control fee-type-select" data-amount-target="#editWaveFeeAmount{{ $fee->id }}" required>
+                        <option value="" disabled @selected(!$fee->fee_type_id)>-- Pilih Jenis Tagihan --</option>
+                        @foreach ($feeTypes as $type)
+                            @if (($type->is_active && in_array($type->charge_scope, ['wave', 'both'], true)) || $fee->fee_type_id == $type->id)
+                                <option value="{{ $type->id }}" data-default-amount="{{ $type->default_amount }}" @selected($fee->fee_type_id == $type->id)>{{ $type->name }}{{ !$type->is_active ? ' (Nonaktif)' : '' }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+                <x-adminlte-input id="editWaveFeeAmount{{ $fee->id }}" name="amount" label="Nominal Tarif Gelombang" type="number" min="0" step="1000" value="{{ $fee->amount }}" required />
             </form>
 
             <x-slot name="footerSlot">
@@ -615,10 +652,18 @@
                 @csrf
                 @method('PUT')
 
-                <x-adminlte-input name="fee_name" label="Nama Biaya" value="{{ $fee->fee_name }}" required />
-
-                <x-adminlte-input name="amount" label="Nominal" type="number" min="0" step="1000"
-                    value="{{ $fee->amount }}" required />
+                <div class="form-group">
+                    <label>Jenis Tagihan</label>
+                    <select name="fee_type_id" class="form-control fee-type-select" data-amount-target="#editProgramFeeAmount{{ $fee->id }}" required>
+                        <option value="" disabled @selected(!$fee->fee_type_id)>-- Pilih Jenis Tagihan --</option>
+                        @foreach ($feeTypes as $type)
+                            @if (($type->is_active && in_array($type->charge_scope, ['program', 'both'], true)) || $fee->fee_type_id == $type->id)
+                                <option value="{{ $type->id }}" data-default-amount="{{ $type->default_amount }}" @selected($fee->fee_type_id == $type->id)>{{ $type->name }}{{ !$type->is_active ? ' (Nonaktif)' : '' }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                </div>
+                <x-adminlte-input id="editProgramFeeAmount{{ $fee->id }}" name="amount" label="Nominal Tarif Program" type="number" min="0" step="1000" value="{{ $fee->amount }}" required />
             </form>
 
             <x-slot name="footerSlot">
@@ -749,4 +794,47 @@
             }
         }
     </style>
+@stop
+
+
+@section('js')
+<script>
+    $(function () {
+        // Isi nominal tarif saat jenis biaya pada tabel tarif dipilih.
+        $(document).on('change', '.fee-type-select', function () {
+            const target = $(this).data('amount-target');
+            const selected = $(this).find(':selected');
+            const amount = selected.data('default-amount');
+            if (target && amount !== undefined && amount !== null) {
+                $(target).val(amount);
+            }
+        });
+
+        // Periode Bulanan selalu terlihat. Pola Sekali Bayar akan mengosongkan
+        // periode; pola Berulang otomatis memilih Bulanan dan Manajemen Asrama.
+        function applyBillingMode(form) {
+            const billingType = form.find('.fee-billing-type').val();
+            const cycle = form.find('[name="billing_cycle"]');
+            const manager = form.find('.fee-managed-by');
+
+            if (billingType === 'recurring') {
+                if (!cycle.val()) {
+                    cycle.val('monthly');
+                }
+                manager.val('dormitory');
+            } else {
+                cycle.val('');
+                manager.val('finance');
+            }
+        }
+
+        $('#modalCreateFeeType form, [id^="editFeeTypeForm"]').each(function () {
+            const form = $(this);
+            applyBillingMode(form);
+            form.find('.fee-billing-type').on('change', function () {
+                applyBillingMode(form);
+            });
+        });
+    });
+</script>
 @stop

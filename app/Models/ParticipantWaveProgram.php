@@ -3,26 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Program;
 use App\Traits\LogsActivity;
 
 class ParticipantWaveProgram extends Model
 {
     use LogsActivity;
+
     protected $fillable = [
-
         'participant_id',
-
         'wave_program_id',
-
         'agreed_fee',
-
         'discount',
-
         'status',
-
         'notes',
-
     ];
 
     protected $casts = [
@@ -43,6 +36,11 @@ class ParticipantWaveProgram extends Model
     public function participantClassroom()
     {
         return $this->hasOne(ParticipantClassroom::class);
+    }
+
+    public function participantFeeItems()
+    {
+        return $this->hasMany(ParticipantFeeItem::class);
     }
 
     public function program()

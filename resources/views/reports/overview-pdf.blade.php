@@ -275,21 +275,53 @@
 
             <tr>
                 <td rowspan="3">Pembayaran Peserta</td>
-                <td>Tagihan Final Dibuat</td>
+                <td>Total Tagihan Dibuat</td>
                 <td class="text-right">{{ $formatCurrency($totalInvoice) }}</td>
-                <td>Dalam periode</td>
+                <td>Pendidikan + asrama, dibuat dalam periode</td>
             </tr>
 
             <tr>
                 <td>Penerimaan Pembayaran</td>
                 <td class="text-right">{{ $formatCurrency($totalPaid) }}</td>
-                <td>Transaksi dalam periode</td>
+                <td>Pendidikan + asrama berdasarkan tanggal transaksi</td>
             </tr>
 
             <tr>
                 <td>Sisa Piutang Saat Ini</td>
                 <td class="text-right">{{ $formatCurrency($totalRemaining) }}</td>
-                <td>Posisi tagihan saat dicetak</td>
+                <td>Saldo pendidikan + asrama saat dicetak</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="section-title">I-A. RINGKASAN KEUANGAN BERDASARKAN JENIS TAGIHAN</div>
+    <table class="report-table">
+        <thead>
+            <tr>
+                <th>Jenis Tagihan</th>
+                <th>Tagihan Dibuat dalam Periode</th>
+                <th>Penerimaan dalam Periode</th>
+                <th>Sisa Piutang Saat Ini</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Pendidikan</td>
+                <td class="text-right">{{ $formatCurrency($totalInvoiceEducation) }}</td>
+                <td class="text-right">{{ $formatCurrency($totalPaidEducation) }}</td>
+                <td class="text-right">{{ $formatCurrency($totalRemainingEducation) }}</td>
+            </tr>
+            <tr>
+                <td>Asrama</td>
+                <td class="text-right">{{ $formatCurrency($totalInvoiceDormitory) }}</td>
+                <td class="text-right">{{ $formatCurrency($totalPaidDormitory) }}</td>
+                <td class="text-right">{{ $formatCurrency($totalRemainingDormitory) }}</td>
+            </tr>
+            <tr class="bold">
+                <td>Total Gabungan</td>
+                <td class="text-right">{{ $formatCurrency($totalInvoice) }}</td>
+                <td class="text-right">{{ $formatCurrency($totalPaid) }}</td>
+                <td class="text-right">{{ $formatCurrency($totalRemaining) }}</td>
             </tr>
         </tbody>
     </table>
@@ -498,7 +530,7 @@
     </table>
 
     {{-- 7. TAGIHAN --}}
-    <div class="section-title">IX. POSISI TAGIHAN FINAL PER PROGRAM DAN GELOMBANG</div>
+    <div class="section-title">IX. POSISI TAGIHAN PENDIDIKAN PER PROGRAM DAN GELOMBANG</div>
 
     <table class="report-table">
         <thead>
@@ -530,8 +562,40 @@
         </tbody>
     </table>
 
-    {{-- 8. PEMBAYARAN --}}
-    <div class="section-title">X. PENERIMAAN BERDASARKAN JENIS DAN KANAL PEMBAYARAN</div>
+    {{-- 8. TAGIHAN ASRAMA --}}
+    <div class="section-title">X. POSISI TAGIHAN ASRAMA PER PROGRAM DAN GELOMBANG</div>
+
+    <table class="report-table">
+        <thead>
+            <tr>
+                <th>No.</th>
+                <th>Program</th>
+                <th>Gelombang</th>
+                <th>Jumlah Tagihan</th>
+                <th>Total Tagihan</th>
+                <th>Sudah Dibayar</th>
+                <th>Sisa Piutang</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($dormitoryBreakdown as $index => $row)
+                <tr>
+                    <td class="text-center">{{ $index + 1 }}</td>
+                    <td>{{ $row->program_name }}</td>
+                    <td>{{ $row->wave_name }}</td>
+                    <td class="text-right">{{ number_format($row->total_charges, 0, ',', '.') }}</td>
+                    <td class="text-right">{{ $formatCurrency($row->total_amount) }}</td>
+                    <td class="text-right">{{ $formatCurrency($row->total_paid) }}</td>
+                    <td class="text-right">{{ $formatCurrency($row->total_remaining) }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="7" class="text-center">Tidak ada tagihan asrama.</td></tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- 9. PEMBAYARAN --}}
+    <div class="section-title">XI. PENERIMAAN BERDASARKAN JENIS DAN KANAL PEMBAYARAN</div>
 
     <table class="report-table">
         <thead>
@@ -560,7 +624,7 @@
     </table>
 
     {{-- CATATAN --}}
-    <div class="section-title">XI. CATATAN LAPORAN</div>
+    <div class="section-title">XII. CATATAN LAPORAN</div>
 
     <div class="note">
         1. Total peserta merupakan jumlah individu unik. Total pendaftaran merupakan jumlah registrasi program.
@@ -572,10 +636,10 @@
         3. Nilai akademik dan sikap dihitung berdasarkan rata-rata komponen nilai per peserta.
 
         <br>
-        4. Tagihan dan penerimaan pembayaran merupakan data transaksi peserta yang tercatat pada sistem.
+        4. Total tagihan mencakup tagihan pendidikan final dan tagihan asrama bulanan yang tidak dibatalkan. Penerimaan mencakup pembayaran pendidikan dan asrama berdasarkan tanggal transaksi.
 
         <br>
-        5. Sisa piutang menunjukkan posisi tagihan saat laporan dicetak, bukan saldo historis pada akhir periode.
+        5. Rincian tagihan pendidikan dan asrama dipisahkan agar dapat diaudit; total ringkasan merupakan gabungan keduanya. Sisa piutang menunjukkan posisi saat laporan dicetak, bukan saldo historis pada akhir periode.
 
         <br>
         6. Laporan ini merupakan laporan operasional dan pembayaran peserta. Laporan ini tidak mencakup pengeluaran lembaga, laba rugi, kas, maupun bank.

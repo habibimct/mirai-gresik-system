@@ -424,6 +424,28 @@ return [
                 ],
 
                 [
+                    'text' => 'Penerapan Biaya',
+                    'route' => 'finance.participant-fees.index',
+                    'icon' => 'fas fa-users-cog',
+                    'role' => [
+                        'Super Admin',
+                        'Admin',
+                        'Bendahara',
+                    ],
+                ],
+
+                [
+                    'text' => 'Manajemen Asrama',
+                    'route' => 'finance.dormitory.index',
+                    'icon' => 'fas fa-bed',
+                    'role' => [
+                        'Super Admin',
+                        'Admin',
+                        'Bendahara',
+                    ],
+                ],
+
+                [
                     'text' => 'Tagihan Peserta',
                     'route' => 'finance.participant-invoices.index',
                     'icon' => 'fas fa-file-invoice-dollar',

@@ -13,13 +13,23 @@ class WaveFeeSetting extends Model
 
     protected $fillable = [
         'wave_id',
+        'fee_type_id',
         'fee_name',
         'amount',
+    ];
+
+    protected $casts = [
+        'amount' => 'decimal:2',
     ];
 
     public function wave()
     {
         return $this->belongsTo(Wave::class);
+    }
+
+    public function feeType()
+    {
+        return $this->belongsTo(FeeType::class);
     }
 
     public function invoiceItems()

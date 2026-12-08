@@ -399,7 +399,7 @@
                 <div class="card-body">
                     <div class="kpi-label">Rasio Kehadiran</div>
                     <div class="kpi-value">
-                        {{ $averageAttendance !== null ? number_format($averageAttendance, 2, ',', '.') . '%' : 'â€”' }}
+                        {{ $averageAttendance !== null ? number_format($averageAttendance, 2, ',', '.') . '%' : 'Belum Dinilai' }}
                     </div>
                     <div class="kpi-note">
                         {{ number_format($totalPresent, 0, ',', '.') }}
@@ -416,7 +416,7 @@
                 <div class="card-body">
                     <div class="kpi-label">Rata-rata Nilai Akademik</div>
                     <div class="kpi-value">
-                        {{ $averageScore !== null ? number_format($averageScore, 2, ',', '.') : 'â€”' }}
+                        {{ $averageScore !== null ? number_format($averageScore, 2, ',', '.') : 'Belum Dinilai' }}
                     </div>
                     <div class="kpi-note">Rata-rata komponen per peserta</div>
                 </div>
@@ -428,7 +428,7 @@
                 <div class="card-body">
                     <div class="kpi-label">Rata-rata Nilai Sikap</div>
                     <div class="kpi-value">
-                        {{ $averageAttitude !== null ? number_format($averageAttitude, 2, ',', '.') : 'â€”' }}
+                        {{ $averageAttitude !== null ? number_format($averageAttitude, 2, ',', '.') : 'Belum Dinilai' }}
                     </div>
                     <div class="kpi-note">Rata-rata komponen sikap per peserta</div>
                 </div>
@@ -460,11 +460,11 @@
         <div class="col-xl-4 col-md-6 mb-3">
             <div class="card dashboard-kpi kpi-primary">
                 <div class="card-body">
-                    <div class="kpi-label">Tagihan Final Dibuat</div>
+                    <div class="kpi-label">Total Tagihan Dibuat</div>
                     <div class="kpi-value">
                         Rp {{ number_format($totalInvoice, 0, ',', '.') }}
                     </div>
-                    <div class="kpi-note">Tagihan final dibuat dalam periode</div>
+                    <div class="kpi-note">Pendidikan: Rp {{ number_format($totalInvoiceEducation, 0, ',', '.') }} · Asrama: Rp {{ number_format($totalInvoiceDormitory, 0, ',', '.') }}</div>
                 </div>
             </div>
         </div>
@@ -476,7 +476,7 @@
                     <div class="kpi-value">
                         Rp {{ number_format($totalPaid, 0, ',', '.') }}
                     </div>
-                    <div class="kpi-note">Pembayaran tercatat dalam periode</div>
+                    <div class="kpi-note">Pendidikan: Rp {{ number_format($totalPaidEducation, 0, ',', '.') }} · Asrama: Rp {{ number_format($totalPaidDormitory, 0, ',', '.') }}</div>
                 </div>
             </div>
         </div>
@@ -488,7 +488,7 @@
                     <div class="kpi-value">
                         Rp {{ number_format($totalRemaining, 0, ',', '.') }}
                     </div>
-                    <div class="kpi-note">Posisi seluruh tagihan final sesuai filter</div>
+                    <div class="kpi-note">Pendidikan: Rp {{ number_format($totalRemainingEducation, 0, ',', '.') }} · Asrama: Rp {{ number_format($totalRemainingDormitory, 0, ',', '.') }}</div>
                 </div>
             </div>
         </div>
@@ -559,8 +559,7 @@
     <div class="alert alert-light border mt-2">
         <i class="fas fa-info-circle text-info mr-1"></i>
         <strong>Catatan:</strong>
-        Laporan pembayaran menampilkan tagihan final dan penerimaan pembayaran peserta.
-        Angka tersebut bukan laporan laba rugi atau keuntungan bersih lembaga.
+        Laporan pembayaran mencakup tagihan pendidikan dan asrama. Penerimaan dihitung berdasarkan tanggal transaksi, sedangkan sisa piutang merupakan posisi saat laporan dibuka. Angka ini bukan laporan laba rugi atau keuntungan bersih lembaga.
     </div>
 
 @stop

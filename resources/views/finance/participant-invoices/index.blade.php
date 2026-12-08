@@ -24,6 +24,10 @@
 
         </div>
 
+        <a href="{{ route('finance.participant-fees.index') }}" class="btn btn-primary mt-2 mt-md-0">
+            <i class="fas fa-users-cog mr-1"></i> Kelola Penerapan Biaya
+        </a>
+
     </div>
 
 @stop
@@ -37,179 +41,63 @@
 @section('content')
 
 
-    {{-- ========================================================= --}}
-    {{-- FLASH MESSAGE --}}
-    {{-- ========================================================= --}}
-
-    @if (session('generate_messages'))
-
+    @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show">
-
-            <h5>
-                <i class="fas fa-check-circle mr-1"></i>
-                Proses Berhasil
-            </h5>
-
-            <ul class="mb-0">
-
-                @foreach (session('generate_messages') as $message)
-
-                    <li>
-                        {{ $message }}
-                    </li>
-
-                @endforeach
-
-            </ul>
-
-            <button type="button"
-                class="close"
-                data-dismiss="alert">
-
-                <span>&times;</span>
-
-            </button>
-
+            <i class="fas fa-check-circle mr-1"></i>{{ session('success') }}
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
         </div>
+    @endif
 
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-triangle mr-1"></i>{{ session('error') }}
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+        </div>
+    @endif
+
+    @if ($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show">
+            <ul class="mb-0">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+        </div>
     @endif
 
 
-
     {{-- ========================================================= --}}
-    {{-- GENERATE FAILED --}}
-    {{-- ========================================================= --}}
-
-    @if (session('generate_failed'))
-
-        <div class="alert alert-warning alert-dismissible fade show">
-
-            <h5>
-                <i class="fas fa-exclamation-triangle mr-1"></i>
-                Beberapa Tagihan Tidak Dapat Diperbarui
-            </h5>
-
-            <ul class="mb-0">
-
-                @foreach (session('generate_failed') as $error)
-
-                    <li>
-                        {{ $error }}
-                    </li>
-
-                @endforeach
-
-            </ul>
-
-            <button type="button"
-                class="close"
-                data-dismiss="alert">
-
-                <span>&times;</span>
-
-            </button>
-
-        </div>
-
-    @endif
-
-
-
-    {{-- ========================================================= --}}
-    {{-- INVOICE FAILED --}}
+    {{-- PENGATURAN TOMBOL BAYAR DI AKUN PESERTA --}}
     {{-- ========================================================= --}}
 
-    @if (session('invoice_failed'))
-
-        <div class="alert alert-warning alert-dismissible fade show">
-
-            <h5>
-                <i class="fas fa-exclamation-triangle mr-1"></i>
-                Beberapa Invoice Tidak Dapat Diperbarui
-            </h5>
-
-            <p class="mb-3">
-
-                Invoice berikut tidak diperbarui karena jumlah pembayaran
-                yang sudah diterima lebih besar daripada total tagihan baru.
-
-            </p>
-
-
-            <div class="table-responsive">
-
-                <table class="table table-bordered table-sm bg-white mb-0">
-
-                    <thead class="thead-light">
-
-                        <tr>
-
-                            <th width="50" class="text-center">
-                                No
-                            </th>
-
-                            <th>
-                                Peserta
-                            </th>
-
-                            <th>
-                                Program
-                            </th>
-
-                            <th>
-                                Keterangan
-                            </th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        @foreach (session('invoice_failed') as $index => $failed)
-
-                            <tr>
-
-                                <td class="text-center">
-                                    {{ $index + 1 }}
-                                </td>
-
-                                <td>
-                                    <strong>
-                                        {{ $failed['name'] }}
-                                    </strong>
-                                </td>
-
-                                <td>
-                                    {{ $failed['program'] }}
-                                </td>
-
-                                <td>
-                                    {{ $failed['message'] }}
-                                </td>
-
-                            </tr>
-
-                        @endforeach
-
-                    </tbody>
-
-                </table>
-
+    <x-adminlte-card title="Pengaturan Tombol Bayar di Akun Peserta" theme="primary" icon="fas fa-toggle-on">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div class="mb-2 mr-3">
+                @if ($participantPaymentButtonEnabled)
+                    <span class="badge badge-success mb-2"><i class="fas fa-check-circle mr-1"></i> AKTIF</span>
+                    <p class="mb-0">Tombol <strong>Bayar Sekarang</strong> tampil aktif dan dapat diklik oleh peserta.</p>
+                @else
+                    <span class="badge badge-secondary mb-2"><i class="fas fa-pause-circle mr-1"></i> NONAKTIF</span>
+                    <p class="mb-0">Tombol <strong>Bayar Sekarang</strong> tampil dalam keadaan nonaktif pada akun peserta.</p>
+                @endif
             </div>
 
-            <button type="button"
-                class="close"
-                data-dismiss="alert">
-
-                <span>&times;</span>
-
-            </button>
-
+            <form method="POST" action="{{ route('finance.participant-invoices.payment-button-setting') }}"
+                onsubmit="return confirm('{{ $participantPaymentButtonEnabled ? 'Nonaktifkan' : 'Aktifkan' }} tombol Bayar Sekarang untuk seluruh peserta?')">
+                @csrf
+                @method('PATCH')
+                <input type="hidden" name="is_enabled" value="{{ $participantPaymentButtonEnabled ? 0 : 1 }}">
+                @if ($participantPaymentButtonEnabled)
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="fas fa-toggle-off mr-1"></i> Nonaktifkan Tombol Bayar
+                    </button>
+                @else
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-toggle-on mr-1"></i> Aktifkan Tombol Bayar
+                    </button>
+                @endif
+            </form>
         </div>
-
-    @endif
-
+        <hr>
+        <small class="text-muted">Pengaturan ini berlaku untuk seluruh akun peserta. Status aktif hanya membuka tautan ke halaman pembayaran yang sudah tersedia; pengaturan ini tidak mengaktifkan payment gateway atau memproses pembayaran otomatis.</small>
+    </x-adminlte-card>
 
 
     {{-- ========================================================= --}}
@@ -478,53 +366,12 @@
         {{-- ===================================================== --}}
 
         @if (request()->filled('classroom_id') && $participants->count())
-
             <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
-
-                <div class="mb-2">
-
-                    <span class="text-muted">
-
-                        <i class="fas fa-users mr-1"></i>
-
-                        {{ $participants->count() }} peserta ditemukan
-
-                    </span>
-
-                </div>
-
-
-                <div class="mb-2">
-
-                    <form
-                        action="{{ route('finance.participant-invoices.generate-all') }}"
-                        method="POST"
-                        class="d-inline">
-
-                        @csrf
-
-                        <input
-                            type="hidden"
-                            name="classroom_id"
-                            value="{{ request('classroom_id') }}">
-
-                        <button
-                            type="submit"
-                            class="btn btn-info"
-                            onclick="return confirm('Generate / regenerate seluruh invoice pada kelas ini?')">
-
-                            <i class="fas fa-sync-alt mr-1"></i>
-
-                            Generate / Regenerate Semua
-
-                        </button>
-
-                    </form>
-
-                </div>
-
+                <span class="text-muted mb-2"><i class="fas fa-users mr-1"></i>{{ $participants->count() }} peserta ditemukan</span>
+                <a href="{{ route('finance.participant-fees.index') }}" class="btn btn-outline-primary mb-2">
+                    <i class="fas fa-edit mr-1"></i> Kelola Rincian Biaya Peserta
+                </a>
             </div>
-
         @endif
 
 
@@ -654,7 +501,7 @@
 
                                         <i class="fas fa-file mr-1"></i>
 
-                                        Belum Dibuat
+                                        Belum Ada Rincian
 
                                     </span>
 
@@ -743,27 +590,10 @@
                             <td class="text-center align-middle">
 
                                 @if (!$invoice)
-
-                                    {{-- GENERATE --}}
-
-                                    <form
-                                        action="{{ route('finance.participant-invoices.generate', $participant) }}"
-                                        method="POST"
-                                        class="d-inline">
-
-                                        @csrf
-
-                                        <button
-                                            type="submit"
-                                            class="btn btn-success btn-sm"
-                                            title="Generate Invoice">
-
-                                            <i class="fas fa-file-invoice"></i>
-
-                                        </button>
-
-                                    </form>
-
+                                    <a href="{{ route('finance.participant-fees.edit', $participant->participantWaveProgram) }}"
+                                        class="btn btn-primary btn-sm" title="Atur jenis dan nominal tagihan">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
                                 @else
 
                                     {{-- DETAIL --}}
@@ -778,6 +608,12 @@
 
                                     </button>
 
+                                    @if (!$invoice->is_final)
+                                        <a href="{{ route('finance.participant-fees.edit', $participant->participantWaveProgram) }}"
+                                            class="btn btn-primary btn-sm" title="Ubah rincian biaya">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    @endif
 
                                     {{-- FINAL / UNFINAL --}}
 
@@ -797,27 +633,6 @@
                                                 title="Finalkan Invoice">
 
                                                 <i class="fas fa-unlock"></i>
-
-                                            </button>
-
-                                        </form>
-
-                                    @else
-
-                                        <form
-                                            action="{{ route('finance.participant-invoices.unfinal', $invoice) }}"
-                                            method="POST"
-                                            class="d-inline"
-                                            onsubmit="return confirm('Buka kembali invoice ini? Invoice akan kembali menjadi Draft.')">
-
-                                            @csrf
-
-                                            <button
-                                                type="submit"
-                                                class="btn btn-primary btn-sm"
-                                                title="Buka Kembali Invoice">
-
-                                                <i class="fas fa-lock"></i>
 
                                             </button>
 
@@ -1221,6 +1036,63 @@
     </x-adminlte-card>
 
 
+    {{-- ========================================================= --}}
+    {{-- TAGIHAN ASRAMA BERULANG --}}
+    {{-- ========================================================= --}}
+    @if (request()->filled('classroom_id'))
+        <x-adminlte-card title="Tagihan Asrama Bulanan" theme="success" icon="fas fa-bed">
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3">
+                <p class="text-muted mb-2">Daftar tagihan Asrama dari peserta pada kelas yang dipilih. Pencatatan dan pembayaran dikelola melalui Manajemen Asrama.</p>
+                <a href="{{ route('finance.dormitory.index') }}" class="btn btn-sm btn-success mb-2">
+                    <i class="fas fa-bed mr-1"></i> Buka Manajemen Asrama
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>No. Tagihan</th>
+                            <th>Peserta</th>
+                            <th>Periode</th>
+                            <th class="text-right">Tagihan</th>
+                            <th class="text-right">Dibayar</th>
+                            <th class="text-right">Sisa</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($dormitoryCharges as $dormitoryCharge)
+                            @php
+                                $dormitoryRemaining = max(0, (float) $dormitoryCharge->amount - (float) $dormitoryCharge->paid_amount);
+                                $dormitoryPeriod = \Carbon\Carbon::create((int) $dormitoryCharge->billing_year, (int) $dormitoryCharge->billing_month, 1)->translatedFormat('F Y');
+                            @endphp
+                            <tr>
+                                <td><strong>{{ $dormitoryCharge->invoice_number }}</strong></td>
+                                <td>{{ optional($dormitoryCharge->participant->user)->name ?? '-' }}</td>
+                                <td>{{ $dormitoryPeriod }}</td>
+                                <td class="text-right">Rp {{ number_format((float) $dormitoryCharge->amount, 0, ',', '.') }}</td>
+                                <td class="text-right">Rp {{ number_format((float) $dormitoryCharge->paid_amount, 0, ',', '.') }}</td>
+                                <td class="text-right">Rp {{ number_format($dormitoryRemaining, 0, ',', '.') }}</td>
+                                <td>
+                                    @if ($dormitoryCharge->status === 'Lunas')
+                                        <span class="badge badge-success">Lunas</span>
+                                    @elseif ($dormitoryCharge->status === 'Sebagian')
+                                        <span class="badge badge-warning">Sebagian</span>
+                                    @else
+                                        <span class="badge badge-danger">Belum Bayar</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="text-center text-muted py-3">Belum ada tagihan Asrama pada peserta di kelas ini.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </x-adminlte-card>
+    @endif
+
+
 @stop
 
 
@@ -1369,3 +1241,4 @@
 </script>
 
 @stop
+

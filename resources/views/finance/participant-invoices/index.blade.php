@@ -547,12 +547,12 @@
 
                                     </button>
 
-                                    @if (!$invoice->is_final)
+                                    {{-- @if (!$invoice->is_final)
                                         <a href="{{ route('finance.participant-fees.edit', $participant->participantWaveProgram) }}"
                                             class="btn btn-primary btn-sm" title="Ubah rincian biaya">
                                             <i class="fas fa-edit"></i>
                                         </a>
-                                    @endif
+                                    @endif --}}
 
                                     {{-- FINAL / UNFINAL --}}
 

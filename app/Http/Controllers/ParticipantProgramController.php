@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Participant;
 use App\Models\ParticipantClassroom;
 use Illuminate\Http\Request;
 
 class ParticipantProgramController extends Controller
 {
+    /**
+     * Halaman program milik peserta yang sedang login.
+     */
     public function index(Request $request)
     {
         $participant = auth()->user()->participant;
@@ -18,6 +22,26 @@ class ParticipantProgramController extends Controller
             );
         }
 
+        return $this->showPrograms($request, $participant);
+    }
+
+    /**
+     * Halaman program peserta yang dibuka oleh admin.
+     */
+    public function forParticipant(
+        Request $request,
+        Participant $participant
+    ) {
+        return $this->showPrograms($request, $participant);
+    }
+
+    /**
+     * Mengambil dan menampilkan program peserta.
+     */
+    private function showPrograms(
+        Request $request,
+        Participant $participant
+    ) {
         /*
         |--------------------------------------------------------------------------
         | Semua kelas/program yang diikuti peserta
@@ -32,7 +56,6 @@ class ParticipantProgramController extends Controller
             ->whereHas(
                 'participantWaveProgram',
                 function ($query) use ($participant) {
-
                     $query->where(
                         'participant_id',
                         $participant->id
@@ -59,22 +82,16 @@ class ParticipantProgramController extends Controller
 
         if ($request->filled('participant_classroom')) {
 
-            $participantClassroom = $programs
-                ->firstWhere(
-                    'id',
-                    $request->participant_classroom
-                );
+            $participantClassroom = $programs->firstWhere(
+                'id',
+                $request->participant_classroom
+            );
 
             if (!$participantClassroom) {
                 abort(404, 'Program peserta tidak ditemukan.');
             }
 
         } else {
-
-            /*
-            | Default:
-            | gunakan program pertama agar tampilan lama tetap berjalan.
-            */
 
             $participantClassroom = $programs->first();
         }
@@ -171,6 +188,7 @@ class ParticipantProgramController extends Controller
         return view(
             'participants.program.index',
             compact(
+                'participant',
                 'programs',
                 'participantClassroom',
                 'attendances',

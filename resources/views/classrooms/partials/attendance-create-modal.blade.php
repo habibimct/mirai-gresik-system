@@ -7,6 +7,8 @@
 
             @csrf
 
+            <input type="hidden" name="attendance_page" value="{{ $attendanceSessions->currentPage() }}">
+
             <div class="modal-content border-0 shadow">
 
                 {{-- Header --}}
@@ -75,7 +77,7 @@
                                         -- Pilih Jadwal --
                                     </option>
 
-                                    @foreach ($classroom->schedules as $schedule)
+                                    @foreach ($allSchedules as $schedule)
                                         <option value="{{ $schedule->id }}">
 
                                             {{ $schedule->schedule_date?->format('d-m-Y') }}

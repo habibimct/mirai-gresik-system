@@ -1,4 +1,4 @@
-@foreach ($classroom->attendanceSessions as $session)
+@foreach ($attendanceSessions as $session)
     <div class="modal fade" id="editAttendance{{ $session->id }}" tabindex="-1" role="dialog"
         aria-labelledby="editAttendanceLabel{{ $session->id }}" aria-hidden="true">
 
@@ -8,6 +8,8 @@
 
                 @csrf
                 @method('PUT')
+
+                <input type="hidden" name="attendance_page" value="{{ $attendanceSessions->currentPage() }}">
 
                 <div class="modal-content border-0 shadow">
 

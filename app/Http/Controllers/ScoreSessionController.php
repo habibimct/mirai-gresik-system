@@ -10,6 +10,9 @@ use Illuminate\Http\Request;
 
 class ScoreSessionController extends Controller
 {
+    /**
+     * Membuat sesi penilaian baru.
+     */
     public function store(Request $request, Classroom $classroom)
     {
         $request->validate([
@@ -35,9 +38,25 @@ class ScoreSessionController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Sesi penilaian berhasil dibuat.');
+        // Pertahankan halaman pagination
+        $page = max(
+            1,
+            (int) $request->input('score_page', 1)
+        );
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'score_page' => $page,
+            ])
+            ->with('activeTab', 'scores')
+            ->with('success', 'Sesi penilaian berhasil dibuat.');
     }
 
+
+    /**
+     * Menyimpan nilai peserta.
+     */
     public function saveScores(Request $request, ScoreSession $scoreSession)
     {
         $request->validate([
@@ -53,27 +72,39 @@ class ScoreSessionController extends Controller
                 }
 
                 Score::updateOrCreate(
-
                     [
                         'score_session_id' => $scoreSession->id,
                         'participant_classroom_id' => $participantId,
                         'score_type_id' => $typeId,
                     ],
-
                     [
                         'score' => $value,
                     ]
-
                 );
             }
         }
 
+        // Pertahankan halaman pagination
+        $page = max(
+            1,
+            (int) $request->input('score_page', 1)
+        );
+
         return redirect()
-            ->back()
-            ->with('activeTab', 'scores')->with('success', 'Nilai berhasil disimpan.');
+            ->route('classrooms.show', [
+                'classroom' => $scoreSession->classroom_id,
+                'score_page' => $page,
+            ])
+            ->with('activeTab', 'scores')
+            ->with('success', 'Nilai berhasil disimpan.');
     }
 
+
+    /**
+     * Menghapus sesi penilaian.
+     */
     public function destroy(
+        Request $request,
         Classroom $classroom,
         ScoreSession $scoreSession
     ) {
@@ -85,8 +116,16 @@ class ScoreSessionController extends Controller
         // Penilaian tidak boleh dihapus setelah 12 jam
         if ($scoreSession->created_at->diffInHours(now()) >= 12) {
 
+            $page = max(
+                1,
+                (int) $request->input('score_page', 1)
+            );
+
             return redirect()
-                ->back()
+                ->route('classrooms.show', [
+                    'classroom' => $classroom->id,
+                    'score_page' => $page,
+                ])
                 ->with('activeTab', 'scores')
                 ->with(
                     'error',
@@ -109,12 +148,27 @@ class ScoreSessionController extends Controller
         // Hapus sesi penilaian
         $scoreSession->delete();
 
+        // Hitung jumlah sesi penilaian tersisa
+        $remaining = $classroom->scoreSessions()->count();
+
+        // Hitung halaman terakhir
+        $lastPage = max(
+            1,
+            (int) ceil($remaining / 10)
+        );
+
+        // Sesuaikan halaman tujuan
+        $page = min(
+            max(1, (int) $request->input('score_page', 1)),
+            $lastPage
+        );
+
         return redirect()
-            ->back()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'score_page' => $page,
+            ])
             ->with('activeTab', 'scores')
-            ->with(
-                'success',
-                'Penilaian berhasil dihapus.'
-            );
+            ->with('success', 'Penilaian berhasil dihapus.');
     }
 }

@@ -171,15 +171,26 @@
 
 
             <div class="card-tools">
-
-                <a href="{{ route('participants.index') }}" class="btn btn-secondary btn-sm">
+                {{-- TOMBOL KEMBALI --}}
+                <a href="{{ request()->boolean('from_participants')
+                    ? route(
+                        'participants.index',
+                        array_filter(
+                            [
+                                'page' => request('return_page', 1),
+                                'search' => request('return_search'),
+                                'status' => request('return_status'),
+                            ],
+                            fn($value) => $value !== null && $value !== '',
+                        ),
+                    )
+                    : route('participant.dashboard') }}"
+                    class="btn btn-secondary btn-sm">
 
                     <i class="fas fa-arrow-left mr-1"></i>
-
                     Kembali
 
                 </a>
-
             </div>
 
         </div>

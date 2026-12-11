@@ -2,37 +2,29 @@
 {{-- MODAL TAMBAH PENILAIAN SIKAP --}}
 {{-- ========================================================= --}}
 
-<div class="modal fade"
-    id="createAttitudeSession"
-    tabindex="-1"
-    role="dialog"
-    aria-labelledby="createAttitudeSessionLabel"
+<div class="modal fade" id="createAttitudeSession" tabindex="-1" role="dialog" aria-labelledby="createAttitudeSessionLabel"
     aria-hidden="true">
 
     <div class="modal-dialog modal-lg" role="document">
 
         <div class="modal-content">
 
-            <form
-                action="{{ route('classrooms.attitude-sessions.store', $classroom) }}"
-                method="POST">
+            <form action="{{ route('classrooms.attitude-sessions.store', $classroom) }}" method="POST">
 
                 @csrf
 
+                <input type="hidden" name="attitude_page" value="{{ $attitudeSessions->currentPage() }}">
+
                 <div class="modal-header">
 
-                    <h5 class="modal-title"
-                        id="createAttitudeSessionLabel">
+                    <h5 class="modal-title" id="createAttitudeSessionLabel">
 
                         <i class="fas fa-plus mr-1"></i>
                         Tambah Penilaian Sikap
 
                     </h5>
 
-                    <button type="button"
-                        class="close"
-                        data-dismiss="modal"
-                        aria-label="Close">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
 
                         <span aria-hidden="true">&times;</span>
 
@@ -53,12 +45,8 @@
                                     Minggu
                                 </label>
 
-                                <input type="number"
-                                    name="week"
-                                    id="attitude_week"
-                                    class="form-control"
-                                    min="1"
-                                    required>
+                                <input type="number" name="week" id="attitude_week" class="form-control"
+                                    min="1" required>
 
                             </div>
 
@@ -73,12 +61,8 @@
                                     Tanggal
                                 </label>
 
-                                <input type="date"
-                                    name="assessment_date"
-                                    id="attitude_date"
-                                    class="form-control"
-                                    value="{{ date('Y-m-d') }}"
-                                    required>
+                                <input type="date" name="assessment_date" id="attitude_date" class="form-control"
+                                    value="{{ date('Y-m-d') }}" required>
 
                             </div>
 
@@ -93,13 +77,8 @@
                                     Judul Penilaian
                                 </label>
 
-                                <input type="text"
-                                    name="title"
-                                    id="attitude_title"
-                                    class="form-control"
-                                    placeholder="Contoh: Penilaian Sikap 1"
-                                    required
-                                    maxlength="255">
+                                <input type="text" name="title" id="attitude_title" class="form-control"
+                                    placeholder="Contoh: Penilaian Sikap 1" required maxlength="255">
 
                             </div>
 
@@ -126,19 +105,15 @@
                         <div class="row">
 
                             @foreach ($attitudeTypes as $type)
-
                                 <div class="col-md-6">
 
                                     <div class="custom-control custom-checkbox mb-2">
 
-                                        <input type="checkbox"
-                                            class="custom-control-input"
-                                            id="attitudeType{{ $type->id }}"
-                                            name="attitude_types[]"
+                                        <input type="checkbox" class="custom-control-input"
+                                            id="attitudeType{{ $type->id }}" name="attitude_types[]"
                                             value="{{ $type->id }}">
 
-                                        <label class="custom-control-label"
-                                            for="attitudeType{{ $type->id }}">
+                                        <label class="custom-control-label" for="attitudeType{{ $type->id }}">
 
                                             {{ $type->name }}
 
@@ -147,13 +122,10 @@
                                     </div>
 
                                 </div>
-
                             @endforeach
 
                         </div>
-
                     @else
-
                         <div class="alert alert-warning">
 
                             <i class="fas fa-exclamation-triangle mr-1"></i>
@@ -168,17 +140,13 @@
 
                 <div class="modal-footer">
 
-                    <button type="button"
-                        class="btn btn-secondary"
-                        data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
 
                         Batal
 
                     </button>
 
-                    <button type="submit"
-                        class="btn btn-primary"
-                        @disabled(!$attitudeTypes->count())>
+                    <button type="submit" class="btn btn-primary" @disabled(!$attitudeTypes->count())>
 
                         <i class="fas fa-save mr-1"></i>
                         Simpan Penilaian

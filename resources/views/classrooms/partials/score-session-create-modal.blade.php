@@ -1,35 +1,27 @@
-<div class="modal fade"
-    id="createScoreSession"
-    tabindex="-1"
-    role="dialog"
-    aria-labelledby="createScoreSessionLabel"
+<div class="modal fade" id="createScoreSession" tabindex="-1" role="dialog" aria-labelledby="createScoreSessionLabel"
     aria-hidden="true">
 
     <div class="modal-dialog modal-dialog-centered" role="document">
 
-        <form action="{{ route('classrooms.scores.store', $classroom) }}"
-            method="POST"
-            class="w-100">
+        <form action="{{ route('classrooms.scores.store', $classroom) }}" method="POST" class="w-100">
 
             @csrf
+
+            <input type="hidden" name="score_page" value="{{ $scoreSessions->currentPage() }}">
 
             <div class="modal-content border-0 shadow">
 
                 {{-- Header --}}
                 <div class="modal-header bg-primary text-white">
 
-                    <h5 class="modal-title font-weight-bold"
-                        id="createScoreSessionLabel">
+                    <h5 class="modal-title font-weight-bold" id="createScoreSessionLabel">
 
                         <i class="fas fa-plus-circle mr-2"></i>
                         Tambah Penilaian
 
                     </h5>
 
-                    <button type="button"
-                        class="close text-white"
-                        data-dismiss="modal"
-                        aria-label="Close">
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
 
                         <span aria-hidden="true">&times;</span>
 
@@ -76,21 +68,15 @@
 
                             <div class="form-group">
 
-                                <label for="week"
-                                    class="font-weight-bold">
+                                <label for="week" class="font-weight-bold">
 
                                     <i class="fas fa-calendar-week text-primary mr-1"></i>
                                     Minggu Ke
 
                                 </label>
 
-                                <input type="number"
-                                    id="week"
-                                    name="week"
-                                    class="form-control"
-                                    min="1"
-                                    placeholder="1"
-                                    required>
+                                <input type="number" id="week" name="week" class="form-control" min="1"
+                                    placeholder="1" required>
 
                             </div>
 
@@ -101,18 +87,14 @@
 
                             <div class="form-group">
 
-                                <label for="assessment_date"
-                                    class="font-weight-bold">
+                                <label for="assessment_date" class="font-weight-bold">
 
                                     <i class="fas fa-calendar-alt text-primary mr-1"></i>
                                     Tanggal
 
                                 </label>
 
-                                <input type="date"
-                                    id="assessment_date"
-                                    name="assessment_date"
-                                    class="form-control"
+                                <input type="date" id="assessment_date" name="assessment_date" class="form-control"
                                     required>
 
                             </div>
@@ -124,20 +106,15 @@
                     {{-- Judul --}}
                     <div class="form-group">
 
-                        <label for="title"
-                            class="font-weight-bold">
+                        <label for="title" class="font-weight-bold">
 
                             <i class="fas fa-heading text-primary mr-1"></i>
                             Judul Penilaian
 
                         </label>
 
-                        <input type="text"
-                            id="title"
-                            name="title"
-                            class="form-control"
-                            placeholder="Contoh: Penilaian 1"
-                            required>
+                        <input type="text" id="title" name="title" class="form-control"
+                            placeholder="Contoh: Penilaian 1" required>
 
                         <small class="form-text text-muted">
                             Berikan nama yang mudah dikenali pada daftar penilaian (maksimal dua kata).
@@ -158,17 +135,13 @@
                         <div class="border rounded p-3 bg-light">
 
                             @forelse ($scoreTypes as $type)
-
                                 <div class="custom-control custom-checkbox mb-2">
 
-                                    <input type="checkbox"
-                                        class="custom-control-input"
-                                        id="scoreType{{ $type->id }}"
-                                        name="score_types[]"
+                                    <input type="checkbox" class="custom-control-input"
+                                        id="scoreType{{ $type->id }}" name="score_types[]"
                                         value="{{ $type->id }}">
 
-                                    <label class="custom-control-label"
-                                        for="scoreType{{ $type->id }}">
+                                    <label class="custom-control-label" for="scoreType{{ $type->id }}">
 
                                         {{ $type->name }}
 
@@ -185,7 +158,6 @@
                                     Belum ada komponen penilaian yang tersedia.
 
                                 </div>
-
                             @endforelse
 
                         </div>
@@ -201,17 +173,14 @@
                 {{-- Footer --}}
                 <div class="modal-footer bg-light">
 
-                    <button type="button"
-                        class="btn btn-secondary"
-                        data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
 
                         <i class="fas fa-times mr-1"></i>
                         Batal
 
                     </button>
 
-                    <button type="submit"
-                        class="btn btn-primary">
+                    <button type="submit" class="btn btn-primary">
 
                         <i class="fas fa-save mr-1"></i>
                         Simpan Penilaian

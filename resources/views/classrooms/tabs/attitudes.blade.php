@@ -52,11 +52,11 @@
 
         <tbody>
 
-            @forelse ($classroom->attitudeSessions as $session)
+            @forelse ($attitudeSessions as $session)
 
                 <tr>
                     <td class="text-center">
-                        {{ $loop->iteration }}
+                        {{ $attitudeSessions->firstItem() + $loop->index }}
                     </td>
 
                     <td>
@@ -115,8 +115,7 @@
                         </button>
 
                         @if ($session->created_at->gte(now()->subHours(6)))
-                            <form
-                                action="{{ route('classrooms.attitude-sessions.destroy', [$classroom, $session]) }}"
+                            <form action="{{ route('classrooms.attitude-sessions.destroy', [$classroom, $session]) }}"
                                 method="POST" class="d-inline"
                                 onsubmit="return confirm(
                                     'Yakin ingin menghapus penilaian sikap ini? Semua nilai pada sesi ini juga akan dihapus.'
@@ -124,6 +123,9 @@
 
                                 @csrf
                                 @method('DELETE')
+
+                                <input type="hidden" name="attitude_page"
+                                    value="{{ $attitudeSessions->currentPage() }}">
 
                                 <button type="submit" class="btn btn-sm btn-danger" title="Hapus Penilaian">
 
@@ -153,6 +155,35 @@
 
 </div>
 
+{{-- =========================================================
+     PAGINATION PENILAIAN SIKAP
+========================================================= --}}
+
+@if ($attitudeSessions->total() > 0)
+    <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap">
+
+        <div class="text-muted small mb-2">
+
+            <i class="fas fa-info-circle mr-1"></i>
+
+            Menampilkan
+            {{ $attitudeSessions->firstItem() }}
+            -
+            {{ $attitudeSessions->lastItem() }}
+            dari
+            <strong>{{ $attitudeSessions->total() }}</strong>
+            sesi penilaian sikap.
+
+        </div>
+
+        <div class="mb-2">
+
+            {{ $attitudeSessions->onEachSide(1)->links('pagination::bootstrap-4') }}
+
+        </div>
+
+    </div>
+@endif
 
 
 

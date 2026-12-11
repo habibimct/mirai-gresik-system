@@ -22,7 +22,7 @@
 
                 <span class="badge badge-light mr-2">
 
-                    {{ $classroom->attendanceSessions->count() }}
+                    {{ $attendanceSessions->total() }}
                     Pertemuan
 
                 </span>
@@ -136,9 +136,7 @@
 
                 <tbody>
 
-                    @forelse($classroom->attendanceSessions
-                            ->sortByDesc('attendance_date')
-                        as $session)
+                    @forelse($attendanceSessions as $session)
                         @php
 
                             $hadir = $session->attendances->where('status', 'Hadir')->count();
@@ -160,7 +158,7 @@
 
                             <td class="text-center">
 
-                                {{ $loop->iteration }}
+                                {{ $attendanceSessions->firstItem() + $loop->index }}
 
                             </td>
 
@@ -304,6 +302,9 @@
                                             @csrf
                                             @method('DELETE')
 
+                                            <input type="hidden" name="attendance_page"
+                                                value="{{ $attendanceSessions->currentPage() }}">
+
                                             <button type="submit" class="btn btn-danger btn-sm" title="Hapus"
                                                 onclick="return confirm('Hapus absensi tanggal {{ \Carbon\Carbon::parse($session->attendance_date)->format('d-m-Y') }}?')">
                                                 <i class="fas fa-trash"></i>
@@ -356,6 +357,34 @@
             </table>
 
         </div>
+
+        {{-- =====================================================
+            PAGINATION RIWAYAT ABSENSI
+        ===================================================== --}}
+
+        @if ($attendanceSessions->total() > 0)
+            <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap">
+
+                <div class="text-muted small mb-2">
+
+                    Menampilkan
+                    {{ $attendanceSessions->firstItem() }}
+                    -
+                    {{ $attendanceSessions->lastItem() }}
+                    dari
+                    {{ $attendanceSessions->total() }}
+                    pertemuan
+
+                </div>
+
+                <div class="mb-2">
+
+                    {{ $attendanceSessions->onEachSide(1)->links('pagination::bootstrap-4') }}
+
+                </div>
+
+            </div>
+        @endif
 
     </div>
 

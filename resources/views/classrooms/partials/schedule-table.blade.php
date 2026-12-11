@@ -22,8 +22,7 @@
 
     <tbody>
 
-        @forelse($classroom->schedules as $schedule)
-
+        @forelse($schedules as $schedule)
             <tr>
 
                 {{-- Tanggal --}}
@@ -66,21 +65,17 @@
                 <td>
 
                     @if ($schedule->is_active)
-
                         <span class="badge badge-success">
 
                             Aktif
 
                         </span>
-
                     @else
-
                         <span class="badge badge-danger">
 
                             Nonaktif
 
                         </span>
-
                     @endif
 
                 </td>
@@ -92,11 +87,8 @@
                     <div class="btn-group">
 
                         {{-- Edit --}}
-                        <button
-                            class="btn btn-warning btn-sm"
-                            data-toggle="modal"
-                            data-target="#editSchedule{{ $schedule->id }}"
-                            title="Edit">
+                        <button class="btn btn-warning btn-sm" data-toggle="modal"
+                            data-target="#editSchedule{{ $schedule->id }}" title="Edit">
 
                             <i class="fas fa-edit"></i>
 
@@ -105,19 +97,15 @@
 
                         {{-- Hapus --}}
                         @if ($schedule->attendance_sessions_count == 0)
-
-                            <form
-                                action="{{ route('classrooms.schedule.destroy', [$classroom, $schedule]) }}"
-                                method="POST"
-                                class="d-inline">
+                            <form action="{{ route('classrooms.schedule.destroy', [$classroom, $schedule]) }}"
+                                method="POST" class="d-inline">
 
                                 @csrf
                                 @method('DELETE')
 
-                                <button
-                                    type="submit"
-                                    class="btn btn-danger btn-sm"
-                                    title="Hapus"
+                                <input type="hidden" name="schedule_page" value="{{ $schedules->currentPage() }}">
+
+                                <button type="submit" class="btn btn-danger btn-sm" title="Hapus"
                                     onclick="return confirm('Yakin ingin menghapus jadwal ini?')">
 
                                     <i class="fas fa-trash"></i>
@@ -125,19 +113,13 @@
                                 </button>
 
                             </form>
-
                         @else
-
-                            <button
-                                type="button"
-                                class="btn btn-secondary btn-sm"
-                                disabled
+                            <button type="button" class="btn btn-secondary btn-sm" disabled
                                 title="Jadwal sudah digunakan untuk attendance">
 
                                 <i class="fas fa-lock"></i>
 
                             </button>
-
                         @endif
 
                     </div>
@@ -157,9 +139,31 @@
                 </td>
 
             </tr>
-
         @endforelse
 
     </tbody>
 
 </table>
+
+{{-- INFORMASI DAN PAGINATION JADWAL --}}
+@if ($schedules->total() > 0)
+    <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap">
+
+        <div class="text-muted small mb-2">
+
+            Menampilkan
+            {{ $schedules->firstItem() }} -
+            {{ $schedules->lastItem() }}
+            dari
+            {{ $schedules->total() }} jadwal
+
+        </div>
+
+        <div class="mb-2">
+
+            {{ $schedules->links() }}
+
+        </div>
+
+    </div>
+@endif

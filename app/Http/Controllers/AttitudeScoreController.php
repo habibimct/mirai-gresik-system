@@ -9,8 +9,11 @@ use Illuminate\Http\Request;
 
 class AttitudeScoreController extends Controller
 {
-    public function store(Request $request, Classroom $classroom, AttitudeSession $attitudeSession)
-    {
+    public function store(
+        Request $request,
+        Classroom $classroom,
+        AttitudeSession $attitudeSession
+    ) {
         // Pastikan sesi penilaian memang milik kelas ini
         if ($attitudeSession->classroom_id != $classroom->id) {
             abort(404);
@@ -18,10 +21,19 @@ class AttitudeScoreController extends Controller
 
         $request->validate([
             'scores' => 'required|array',
-            'scores.*.participant_classroom_id' => 'required|integer|exists:participant_classrooms,id',
-            'scores.*.attitude_type_id' => 'required|integer|exists:attitude_types,id',
-            'scores.*.score' => 'nullable|numeric|min:0|max:100',
-            'scores.*.notes' => 'nullable|string',
+
+            'scores.*.participant_classroom_id' =>
+            'required|integer|exists:participant_classrooms,id',
+
+            'scores.*.attitude_type_id' =>
+            'required|integer|exists:attitude_types,id',
+
+            'scores.*.score' =>
+            'nullable|numeric|min:0|max:100',
+
+            'participant_notes' => 'nullable|array',
+
+            'participant_notes.*' => 'nullable|string',
         ]);
 
         foreach ($request->scores as $scoreData) {
@@ -34,7 +46,8 @@ class AttitudeScoreController extends Controller
                 continue;
             }
 
-            $participantClassroomId = $scoreData['participant_classroom_id'];
+            $participantClassroomId =
+                $scoreData['participant_classroom_id'];
 
             AttitudeScore::updateOrCreate(
                 [
@@ -51,9 +64,18 @@ class AttitudeScoreController extends Controller
             );
         }
 
-        return back()->with(
-            'success',
-            'Nilai sikap berhasil disimpan.'
+        // Pertahankan halaman pagination
+        $page = max(
+            1,
+            (int) $request->input('attitude_page', 1)
         );
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'attitude_page' => $page,
+            ])
+            ->with('activeTab', 'attitudes')
+            ->with('success', 'Nilai sikap berhasil disimpan.');
     }
 }

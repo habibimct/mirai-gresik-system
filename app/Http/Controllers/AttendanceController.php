@@ -16,11 +16,17 @@ class AttendanceController extends Controller
         $request->validate([
             'schedule_id' => 'required|exists:schedules,id',
             'status' => 'required|array',
+            'status.*' => 'required|in:Hadir,Izin,Sakit,Alpha',
         ]);
 
         DB::transaction(function () use ($request, $classroom) {
 
             $schedule = Schedule::findOrFail($request->schedule_id);
+
+            // Pastikan jadwal milik kelas ini
+            if ($schedule->classroom_id != $classroom->id) {
+                abort(404);
+            }
 
             // Gunakan sesi yang sudah ada jika kombinasi kelas,
             // jadwal, dan tanggalnya sudah terdaftar.
@@ -32,6 +38,13 @@ class AttendanceController extends Controller
 
             // Simpan atau perbarui absensi masing-masing peserta.
             foreach ($request->status as $participantClassroomId => $status) {
+
+                // Pastikan peserta berasal dari kelas ini
+                if (!$classroom->participantClassrooms()
+                    ->where('id', $participantClassroomId)
+                    ->exists()) {
+                    abort(404);
+                }
 
                 Attendance::updateOrCreate(
                     [
@@ -45,24 +58,83 @@ class AttendanceController extends Controller
             }
         });
 
-        return back()->with(
-            'success',
-            'Absensi berhasil disimpan.'
+        // Pertahankan halaman pagination absensi
+        $page = max(
+            1,
+            (int) $request->input('attendance_page', 1)
         );
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'attendance_page' => $page,
+            ])
+            ->with('success', 'Absensi berhasil disimpan.');
     }
 
-    public function update(Request $request, Classroom $classroom, AttendanceSession $attendanceSession)
-    {
-        $request->validate(['schedule_id' => 'required|exists:schedules,id', 'status' => 'required|array',]);
-        $schedule = Schedule::findOrFail($request->schedule_id);
-        $attendanceSession->update(['schedule_id' => $schedule->id, 'attendance_date' => $schedule->schedule_date,]);
-        foreach ($request->status as $attendanceId => $status) {
-            Attendance::where('id', $attendanceId)->update(['status' => $status]);
+    public function update(
+        Request $request,
+        Classroom $classroom,
+        AttendanceSession $attendanceSession
+    ) {
+        // Pastikan sesi absensi memang milik kelas ini
+        if ($attendanceSession->classroom_id != $classroom->id) {
+            abort(404);
         }
-        return back()->with('success', 'Absensi berhasil diperbarui.');
+
+        $request->validate([
+            'schedule_id' => 'required|exists:schedules,id',
+            'status' => 'required|array',
+            'status.*' => 'required|in:Hadir,Izin,Sakit,Alpha',
+        ]);
+
+        $schedule = Schedule::findOrFail($request->schedule_id);
+
+        // Pastikan jadwal milik kelas ini
+        if ($schedule->classroom_id != $classroom->id) {
+            abort(404);
+        }
+
+        DB::transaction(function () use (
+            $request,
+            $schedule,
+            $attendanceSession
+        ) {
+
+            // Perbarui jadwal dan tanggal absensi
+            $attendanceSession->update([
+                'schedule_id' => $schedule->id,
+                'attendance_date' => $schedule->schedule_date,
+            ]);
+
+            // Perbarui status kehadiran peserta
+            foreach ($request->status as $attendanceId => $status) {
+
+                Attendance::where('id', $attendanceId)
+                    ->where('attendance_session_id', $attendanceSession->id)
+                    ->firstOrFail()
+                    ->update([
+                        'status' => $status,
+                    ]);
+            }
+        });
+
+        // Pertahankan halaman pagination absensi
+        $page = max(
+            1,
+            (int) $request->input('attendance_page', 1)
+        );
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'attendance_page' => $page,
+            ])
+            ->with('success', 'Absensi berhasil diperbarui.');
     }
 
     public function destroy(
+        Request $request,
         Classroom $classroom,
         AttendanceSession $attendanceSession
     ) {
@@ -74,17 +146,45 @@ class AttendanceController extends Controller
         // Absensi tidak boleh dihapus setelah 12 jam
         if ($attendanceSession->created_at->diffInHours(now()) >= 12) {
 
-            return back()->with(
-                'error',
-                'Absensi tidak dapat dihapus karena sudah lebih dari 12 jam.'
+            $page = max(
+                1,
+                (int) $request->input('attendance_page', 1)
             );
+
+            return redirect()
+                ->route('classrooms.show', [
+                    'classroom' => $classroom->id,
+                    'attendance_page' => $page,
+                ])
+                ->with(
+                    'error',
+                    'Absensi tidak dapat dihapus karena sudah lebih dari 12 jam.'
+                );
         }
 
+        // Hapus sesi absensi
         $attendanceSession->delete();
 
-        return back()->with(
-            'success',
-            'Absensi berhasil dihapus.'
+        // Hitung jumlah sesi yang masih tersisa
+        $remaining = $classroom->attendanceSessions()->count();
+
+        // Tentukan halaman terakhir
+        $lastPage = max(
+            1,
+            (int) ceil($remaining / 10)
         );
+
+        // Sesuaikan halaman jika data terakhir dihapus
+        $page = min(
+            max(1, (int) $request->input('attendance_page', 1)),
+            $lastPage
+        );
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'attendance_page' => $page,
+            ])
+            ->with('success', 'Absensi berhasil dihapus.');
     }
 }

@@ -22,6 +22,12 @@ class AttitudeSessionController extends Controller
             'attitude_types.*' => 'integer|exists:attitude_types,id',
         ]);
 
+        // Halaman pagination yang sedang dibuka
+        $page = max(
+            1,
+            (int) $request->input('attitude_page', 1)
+        );
+
         // Pastikan semua komponen sikap memang milik program kelas ini
         $attitudeTypes = AttitudeType::whereIn(
             'id',
@@ -35,7 +41,13 @@ class AttitudeSessionController extends Controller
             ->get();
 
         if ($attitudeTypes->count() !== count($request->attitude_types)) {
-            return back()
+
+            return redirect()
+                ->route('classrooms.show', [
+                    'classroom' => $classroom->id,
+                    'attitude_page' => $page,
+                ])
+                ->with('activeTab', 'attitudes')
                 ->withInput()
                 ->with(
                     'error',
@@ -43,6 +55,7 @@ class AttitudeSessionController extends Controller
                 );
         }
 
+        // Buat sesi penilaian
         $session = AttitudeSession::create([
             'classroom_id' => $classroom->id,
             'week' => $request->week,
@@ -51,18 +64,27 @@ class AttitudeSessionController extends Controller
             'is_active' => true,
         ]);
 
+        // Simpan komponen penilaian
         foreach ($attitudeTypes as $attitudeType) {
+
             $session->sessionTypes()->create([
                 'attitude_type_id' => $attitudeType->id,
             ]);
         }
 
-        return back()->with(
-            'success',
-            'Penilaian sikap berhasil dibuat.'
-        );
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'attitude_page' => $page,
+            ])
+            ->with('activeTab', 'attitudes')
+            ->with('success', 'Penilaian sikap berhasil dibuat.');
     }
 
+
+    /**
+     * Menampilkan halaman input nilai sikap.
+     */
     public function scores(
         Classroom $classroom,
         AttitudeSession $attitudeSession
@@ -89,7 +111,12 @@ class AttitudeSessionController extends Controller
         );
     }
 
+
+    /**
+     * Menghapus sesi penilaian sikap.
+     */
     public function destroy(
+        Request $request,
         Classroom $classroom,
         AttitudeSession $attitudeSession
     ) {
@@ -98,19 +125,50 @@ class AttitudeSessionController extends Controller
             abort(404);
         }
 
+        // Halaman pagination yang sedang dibuka
+        $page = max(
+            1,
+            (int) $request->input('attitude_page', 1)
+        );
+
         // Sesi hanya boleh dihapus dalam waktu 6 jam
         if ($attitudeSession->created_at->lt(now()->subHours(6))) {
-            return back()->with(
-                'error',
-                'Penilaian sikap hanya dapat dihapus dalam waktu 6 jam setelah dibuat.'
-            );
+
+            return redirect()
+                ->route('classrooms.show', [
+                    'classroom' => $classroom->id,
+                    'attitude_page' => $page,
+                ])
+                ->with('activeTab', 'attitudes')
+                ->with(
+                    'error',
+                    'Penilaian sikap hanya dapat dihapus dalam waktu 6 jam setelah dibuat.'
+                );
         }
 
+        // Hapus sesi penilaian
+        // Pastikan relasi scores dan sessionTypes memiliki cascade
+        // atau mekanisme penghapusan terkait di database/model.
         $attitudeSession->delete();
 
-        return back()->with(
-            'success',
-            'Penilaian sikap berhasil dihapus.'
+        // Hitung sesi penilaian yang masih tersisa
+        $remaining = $classroom->attitudeSessions()->count();
+
+        // Hitung halaman terakhir
+        $lastPage = max(
+            1,
+            (int) ceil($remaining / 10)
         );
+
+        // Sesuaikan halaman jika data terakhir dihapus
+        $page = min($page, $lastPage);
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'attitude_page' => $page,
+            ])
+            ->with('activeTab', 'attitudes')
+            ->with('success', 'Penilaian sikap berhasil dihapus.');
     }
 }

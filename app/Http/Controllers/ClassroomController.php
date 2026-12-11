@@ -88,33 +88,97 @@ class ClassroomController extends Controller
             );
     }
 
+
     /**
      * Display the specified resource.
      */
     public function show(Classroom $classroom)
     {
+        // Memuat relasi utama kelas
         $classroom->load([
 
             'waveProgram.wave',
             'waveProgram.program',
+
             'participantClassrooms.participantWaveProgram.participant.user',
             'participantClassrooms.scores',
             'participantClassrooms.attendances',
-            'attendanceSessions.schedule',
-            'attendanceSessions.attendances.participantClassroom.participantWaveProgram.participant.user',
-            'scoreSessions.sessionTypes.type',
-            'schedules.attendanceSessions',
-            'attitudeSessions.sessionTypes.type',
-            'attitudeSessions.scores',
 
         ]);
 
-        // Ambil jadwal sekaligus jumlah penggunaan attendance
-        $classroom->load([
-            'schedules' => function ($query) {
-                $query->withCount('attendanceSessions');
-            },
-        ]);
+        // =====================================================
+        // JADWAL KELAS - PAGINATION 10 DATA
+        // Menggunakan parameter schedule_page agar tidak
+        // bertabrakan dengan pagination $classrooms.
+        // =====================================================
+
+        $schedules = $classroom->schedules()
+            ->withCount('attendanceSessions')
+            ->orderBy('schedule_date', 'asc')
+            ->orderBy('start_time', 'asc')
+            ->paginate(10, ['*'], 'schedule_page')
+            ->withQueryString();
+
+
+        // =====================================================
+        // RIWAYAT ABSENSI - PAGINATION 10 PERTEMUAN
+        // =====================================================
+
+        $attendanceSessions = $classroom->attendanceSessions()
+            ->with([
+                'schedule',
+                'attendances.participantClassroom.participantWaveProgram.participant.user',
+            ])
+            ->orderByDesc('attendance_date')
+            ->orderByDesc('id')
+            ->paginate(10, ['*'], 'attendance_page')
+            ->withQueryString();
+
+        // =====================================================
+        // PENILAIAN - PAGINATION 10 SESI
+        // Parameter khusus: score_page
+        // =====================================================
+
+        $scoreSessions = $classroom->scoreSessions()
+            ->with('sessionTypes.type')
+            ->orderBy('week', 'asc')
+            ->orderBy('assessment_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->paginate(10, ['*'], 'score_page')
+            ->withQueryString();
+
+
+        // =====================================================
+        // PENILAIAN SIKAP - PAGINATION 10 SESI
+        // Parameter khusus: attitude_page
+        // =====================================================
+
+        $attitudeSessions = $classroom->attitudeSessions()
+            ->with([
+                'sessionTypes.type',
+                'scores',
+            ])
+            ->orderBy('week', 'asc')
+            ->orderBy('assessment_date', 'asc')
+            ->orderBy('id', 'asc')
+            ->paginate(10, ['*'], 'attitude_page')
+            ->withQueryString();
+
+
+        // =====================================================
+        // SEMUA JADWAL UNTUK DROPDOWN ABSENSI
+        // Tidak menggunakan pagination jadwal karena dropdown
+        // harus menampilkan seluruh jadwal kelas.
+        // =====================================================
+
+        $allSchedules = $classroom->schedules()
+            ->orderBy('schedule_date')
+            ->orderBy('start_time')
+            ->get();
+
+        // =====================================================
+        // PESERTA YANG BELUM MASUK KELAS
+        // =====================================================
 
         $participants = ParticipantWaveProgram::with([
             'participant.user',
@@ -124,13 +188,23 @@ class ClassroomController extends Controller
             ->orderBy('id')
             ->get();
 
-        // ScoreType hanya milik WaveProgram kelas ini
-        $scoreTypes = ScoreType::where('wave_program_id', $classroom->wave_program_id)
+
+        // =====================================================
+        // SCORE TYPE
+        // =====================================================
+
+        $scoreTypes = ScoreType::where(
+            'wave_program_id',
+            $classroom->wave_program_id
+        )
             ->orderBy('name')
             ->get();
 
 
-        // AttitudeType hanya milik WaveProgram kelas ini
+        // =====================================================
+        // ATTITUDE TYPE
+        // =====================================================
+
         $attitudeTypes = AttitudeType::where(
             'wave_program_id',
             $classroom->wave_program_id
@@ -138,7 +212,13 @@ class ClassroomController extends Controller
             ->where('is_active', true)
             ->orderBy('id')
             ->get();
-            
+
+
+        // =====================================================
+        // DAFTAR KELAS
+        // Pagination tetap menggunakan parameter page.
+        // =====================================================
+
         $classrooms = Classroom::with([
             'waveProgram.wave',
             'waveProgram.program',
@@ -147,15 +227,26 @@ class ClassroomController extends Controller
             ->latest()
             ->paginate(10);
 
+
         $wavePrograms = WaveProgram::with([
             'wave',
             'program'
         ])->get();
 
+
+        // =====================================================
+        // RETURN VIEW
+        // =====================================================
+
         return view(
             'classrooms.show',
             compact(
                 'classroom',
+                'schedules',
+                'allSchedules',
+                'attendanceSessions',
+                'scoreSessions',
+                'attitudeSessions',
                 'participants',
                 'scoreTypes',
                 'attitudeTypes',
@@ -164,6 +255,7 @@ class ClassroomController extends Controller
             )
         );
     }
+
 
     /**
      * Show the form for editing the specified resource.

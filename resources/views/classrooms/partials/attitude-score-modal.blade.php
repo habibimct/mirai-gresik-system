@@ -2,18 +2,15 @@
 {{-- MODAL INPUT NILAI SIKAP --}}
 {{-- ========================================================= --}}
 
-@foreach ($classroom->attitudeSessions as $session)
-
+@foreach ($attitudeSessions as $session)
     @php
         $sessionScores = $session->scores->keyBy(function ($score) {
             return $score->participant_classroom_id . '_' . $score->attitude_type_id;
         });
 
-        $participantNotes = $session->scores
-            ->groupBy('participant_classroom_id')
-            ->map(function ($scores) {
-                return $scores->first()->notes;
-            });
+        $participantNotes = $session->scores->groupBy('participant_classroom_id')->map(function ($scores) {
+            return $scores->first()->notes;
+        });
     @endphp
 
     <div class="modal fade" id="attitudeScoreModal{{ $session->id }}" tabindex="-1" role="dialog"
@@ -27,6 +24,8 @@
                     method="POST">
 
                     @csrf
+
+                    <input type="hidden" name="attitude_page" value="{{ $attitudeSessions->currentPage() }}">
 
                     <div class="modal-header">
 

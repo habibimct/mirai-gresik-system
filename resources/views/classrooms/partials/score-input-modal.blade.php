@@ -1,28 +1,22 @@
-<div class="modal fade"
-    id="scoreInput{{ $session->id }}"
-    tabindex="-1"
-    role="dialog"
-    aria-labelledby="scoreInputLabel{{ $session->id }}"
-    aria-hidden="true">
+<div class="modal fade" id="scoreInput{{ $session->id }}" tabindex="-1" role="dialog"
+    aria-labelledby="scoreInputLabel{{ $session->id }}" aria-hidden="true">
 
-    <div class="modal-dialog modal-dialog-centered"
-        style="max-width: 95%;"
-        role="document">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 95%;" role="document">
 
         <div class="modal-content border-0 shadow">
 
-            <form action="{{ route('score-sessions.saveScores', $session) }}"
-                method="POST">
+            <form action="{{ route('score-sessions.saveScores', $session) }}" method="POST">
 
                 @csrf
+
+                <input type="hidden" name="score_page" value="{{ $scoreSessions->currentPage() }}">
 
                 {{-- Header --}}
                 <div class="modal-header bg-info text-white">
 
                     <div>
 
-                        <h5 class="modal-title font-weight-bold"
-                            id="scoreInputLabel{{ $session->id }}">
+                        <h5 class="modal-title font-weight-bold" id="scoreInputLabel{{ $session->id }}">
 
                             <i class="fas fa-edit mr-2"></i>
                             Input Nilai
@@ -35,10 +29,7 @@
 
                     </div>
 
-                    <button type="button"
-                        class="close text-white"
-                        data-dismiss="modal"
-                        aria-label="Close">
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
 
                         <span aria-hidden="true">&times;</span>
 
@@ -91,8 +82,7 @@
                                         No.
                                     </th>
 
-                                    <th class="align-middle text-left"
-                                        style="min-width: 250px;">
+                                    <th class="align-middle text-left" style="min-width: 250px;">
 
                                         <i class="fas fa-user mr-1 text-info"></i>
                                         Peserta
@@ -100,16 +90,13 @@
                                     </th>
 
                                     @foreach ($session->sessionTypes as $type)
-
-                                        <th class="align-middle"
-                                            style="min-width: 110px;">
+                                        <th class="align-middle" style="min-width: 110px;">
 
                                             <i class="text-warning mr-1"></i>
 
                                             {{ $type->type->name }}
 
                                         </th>
-
                                     @endforeach
 
                                 </tr>
@@ -142,7 +129,6 @@
 
                                         {{-- Nilai --}}
                                         @foreach ($session->sessionTypes as $type)
-
                                             <td class="text-center align-middle">
 
                                                 @php
@@ -154,10 +140,7 @@
 
                                                 @endphp
 
-                                                <input type="number"
-                                                    min="0"
-                                                    max="100"
-                                                    step="0.01"
+                                                <input type="number" min="0" max="100" step="0.01"
                                                     value="{{ $score?->score }}"
                                                     class="form-control form-control-sm text-center mx-auto"
                                                     style="width: 75px;"
@@ -165,7 +148,6 @@
                                                     placeholder="-">
 
                                             </td>
-
                                         @endforeach
 
                                     </tr>
@@ -208,17 +190,14 @@
 
                     </div>
 
-                    <button type="button"
-                        class="btn btn-secondary"
-                        data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
 
                         <i class="fas fa-times mr-1"></i>
                         Tutup
 
                     </button>
 
-                    <button type="submit"
-                        class="btn btn-primary">
+                    <button type="submit" class="btn btn-primary">
 
                         <i class="fas fa-save mr-1"></i>
                         Simpan Nilai

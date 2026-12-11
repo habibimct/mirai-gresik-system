@@ -1,4 +1,4 @@
-@foreach($classroom->attendanceSessions as $session)
+@foreach($attendanceSessions as $session)
 
 <div class="modal fade"
     id="detailAttendance{{ $session->id }}"

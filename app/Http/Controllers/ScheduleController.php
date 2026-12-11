@@ -52,13 +52,9 @@ class ScheduleController extends Controller
             'is_active' => 'required|boolean',
         ]);
 
-        /* 
-        |-------------------------------------------------------------------------- 
-        | Tentukan Hari dari Tanggal 
-        |-------------------------------------------------------------------------- 
-        */
-
+        // Tentukan hari berdasarkan tanggal
         $date = Carbon::parse($request->schedule_date);
+
         $days = [
             'Sunday' => 'Minggu',
             'Monday' => 'Senin',
@@ -68,14 +64,28 @@ class ScheduleController extends Controller
             'Friday' => 'Jumat',
             'Saturday' => 'Sabtu',
         ];
+
         $day = $days[$date->format('l')];
-        /* 
-        |-------------------------------------------------------------------------- 
-        | Simpan Jadwal 
-        |-------------------------------------------------------------------------- 
-        */
-        $classroom->schedules()->create(['subject' => $request->subject, 'schedule_date' => $request->schedule_date, 'day' => $day, 'start_time' => $request->start_time, 'end_time' => $request->end_time, 'is_active' => $request->is_active,]);
-        return back()->with('success', 'Jadwal berhasil ditambahkan.');
+
+        // Simpan jadwal
+        $classroom->schedules()->create([
+            'subject' => $request->subject,
+            'schedule_date' => $request->schedule_date,
+            'day' => $day,
+            'start_time' => $request->start_time,
+            'end_time' => $request->end_time,
+            'is_active' => $request->is_active,
+        ]);
+
+        // Pertahankan halaman pagination
+        $page = max(1, (int) $request->input('schedule_page', 1));
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'schedule_page' => $page,
+            ])
+            ->with('success', 'Jadwal berhasil ditambahkan.');
     }
 
     /**
@@ -131,78 +141,60 @@ class ScheduleController extends Controller
         Classroom $classroom,
         Schedule $schedule
     ) {
+        // Pastikan jadwal memang milik kelas ini
+        if ($schedule->classroom_id != $classroom->id) {
+            abort(404);
+        }
+
         $request->validate([
-
             'subject' => 'required|string|max:255',
-
             'schedule_date' => 'required|date',
-
             'start_time' => 'required',
-
             'end_time' => 'required',
-
             'is_active' => 'required|boolean',
-
         ]);
 
-
-        /*
-    |--------------------------------------------------------------------------
-    | Tentukan Hari dari Tanggal
-    |--------------------------------------------------------------------------
-    */
-
-        $date = Carbon::parse(
-            $request->schedule_date
-        );
+        // Tentukan hari berdasarkan tanggal
+        $date = Carbon::parse($request->schedule_date);
 
         $days = [
-            'Sunday'    => 'Minggu',
-            'Monday'    => 'Senin',
-            'Tuesday'   => 'Selasa',
+            'Sunday' => 'Minggu',
+            'Monday' => 'Senin',
+            'Tuesday' => 'Selasa',
             'Wednesday' => 'Rabu',
-            'Thursday'  => 'Kamis',
-            'Friday'    => 'Jumat',
-            'Saturday'  => 'Sabtu',
+            'Thursday' => 'Kamis',
+            'Friday' => 'Jumat',
+            'Saturday' => 'Sabtu',
         ];
 
         $day = $days[$date->format('l')];
 
-
-        /*
-    |--------------------------------------------------------------------------
-    | Update Jadwal
-    |--------------------------------------------------------------------------
-    */
-
+        // Update jadwal
         $schedule->update([
-
             'subject' => $request->subject,
-
             'schedule_date' => $request->schedule_date,
-
             'day' => $day,
-
             'start_time' => $request->start_time,
-
             'end_time' => $request->end_time,
-
             'is_active' => $request->is_active,
-
         ]);
 
+        // Pertahankan halaman pagination
+        $page = max(1, (int) $request->input('schedule_page', 1));
 
-        return back()
-            ->with(
-                'success',
-                'Jadwal berhasil diperbarui.'
-            );
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'schedule_page' => $page,
+            ])
+            ->with('success', 'Jadwal berhasil diperbarui.');
     }
 
     /**
      * Remove the specified resource from storage.
      */
     public function destroy(
+        Request $request,
         Classroom $classroom,
         Schedule $schedule
     ) {
@@ -214,19 +206,45 @@ class ScheduleController extends Controller
         // Jadwal yang sudah digunakan attendance tidak boleh dihapus
         if ($schedule->attendanceSessions()->exists()) {
 
-            return back()
+            $page = max(
+                1,
+                (int) $request->input('schedule_page', 1)
+            );
+
+            return redirect()
+                ->route('classrooms.show', [
+                    'classroom' => $classroom->id,
+                    'schedule_page' => $page,
+                ])
                 ->with(
                     'error',
                     'Jadwal tidak dapat dihapus karena sudah digunakan untuk attendance.'
                 );
         }
 
+        // Hapus jadwal
         $schedule->delete();
 
-        return back()
-            ->with(
-                'success',
-                'Jadwal berhasil dihapus.'
-            );
+        // Hitung jumlah jadwal yang tersisa
+        $remaining = $classroom->schedules()->count();
+
+        // Hitung halaman terakhir
+        $lastPage = max(
+            1,
+            (int) ceil($remaining / 10)
+        );
+
+        // Tentukan halaman tujuan
+        $page = min(
+            max(1, (int) $request->input('schedule_page', 1)),
+            $lastPage
+        );
+
+        return redirect()
+            ->route('classrooms.show', [
+                'classroom' => $classroom->id,
+                'schedule_page' => $page,
+            ])
+            ->with('success', 'Jadwal berhasil dihapus.');
     }
 }

@@ -149,9 +149,10 @@ class ParticipantController extends Controller
             ]);
         });
 
-        return redirect()
-            ->route('participants.index')
-            ->with('success', 'Peserta berhasil ditambahkan.');
+        return $this->redirectToParticipantIndex(
+            $request,
+            'Peserta berhasil ditambahkan.'
+        );
     }
 
     /**
@@ -207,38 +208,53 @@ class ParticipantController extends Controller
         ]);
 
 
-        return redirect()
-            ->route('participants.index')
-            ->with(
-                'success',
-                'Data peserta berhasil diperbarui.'
-            );
+        return $this->redirectToParticipantIndex(
+            $request,
+            'Data peserta berhasil diperbarui.'
+        );
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Participant $participant)
+    public function destroy(Request $request, Participant $participant)
     {
         // Peserta yang sudah masuk kelas tidak boleh dihapus
         if ($participant->participantClassrooms()->exists()) {
 
-            return redirect()
-                ->route('participants.index')
-                ->with(
-                    'error',
-                    'Peserta tidak dapat dihapus karena sudah masuk kelas.'
-                );
+            return $this->redirectToParticipantIndex(
+                $request,
+                'Peserta tidak dapat dihapus karena sudah masuk kelas.',
+                'error'
+            );
         }
 
         // Peserta belum masuk kelas → boleh dihapus
         $participant->user->delete();
 
+        return $this->redirectToParticipantIndex(
+            $request,
+            'Peserta berhasil dihapus.'
+        );
+    }
+
+
+    /**
+     * Redirect kembali ke daftar peserta
+     * dengan mempertahankan pagination dan filter.
+     */
+    private function redirectToParticipantIndex(
+        Request $request,
+        string $message,
+        string $type = 'success'
+    ) {
+        $query = array_filter(
+            $request->only(['page', 'search', 'status']),
+            fn($value) => $value !== null && $value !== ''
+        );
+
         return redirect()
-            ->route('participants.index')
-            ->with(
-                'success',
-                'Peserta berhasil dihapus.'
-            );
+            ->route('participants.index', $query)
+            ->with($type, $message);
     }
 }

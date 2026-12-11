@@ -18,7 +18,7 @@
             <div class="card-tools">
 
                 <span class="badge badge-light mr-2">
-                    {{ $classroom->schedules->count() }} Jadwal
+                    {{ $schedules->total() }} Jadwal
                 </span>
 
                 <button type="button"

@@ -75,14 +75,14 @@
 
                 <tbody>
 
-                    @forelse($classroom->scoreSessions as $session)
+                    @forelse($scoreSessions as $session)
 
                         <tr>
 
                             {{-- No --}}
                             <td class="text-center align-middle">
 
-                                {{ $loop->iteration }}
+                                {{ $scoreSessions->firstItem() + $loop->index }}
 
                             </td>
 
@@ -154,12 +154,14 @@
 
                                     {{-- Hapus --}}
                                     @if ($session->created_at->diffInHours(now()) < 12)
-                                        <form
-                                            action="{{ route('classrooms.scores.destroy', [$classroom, $session]) }}"
+                                        <form action="{{ route('classrooms.scores.destroy', [$classroom, $session]) }}"
                                             method="POST" class="d-inline">
 
                                             @csrf
                                             @method('DELETE')
+
+                                            <input type="hidden" name="score_page"
+                                                value="{{ $scoreSessions->currentPage() }}">
 
                                             <button type="submit" class="btn btn-danger btn-sm" title="Hapus"
                                                 onclick="return confirm('Yakin ingin menghapus penilaian ini?')">
@@ -210,27 +212,40 @@
 
         </div>
 
-    </div>
 
+    {{-- Footer dan Pagination --}}
+    @if ($scoreSessions->total() > 0)
+        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap">
 
-    {{-- Footer --}}
-    @if ($classroom->scoreSessions->count() > 0)
-        <div class="card-footer text-muted">
+            <div class="text-muted small mb-2">
 
-            <i class="fas fa-info-circle mr-1"></i>
+                <i class="fas fa-info-circle mr-1"></i>
 
-            Total
-            <strong>{{ $classroom->scoreSessions->count() }}</strong>
-            sesi penilaian.
+                Menampilkan
+                {{ $scoreSessions->firstItem() }} -
+                {{ $scoreSessions->lastItem() }}
+                dari
+                <strong>{{ $scoreSessions->total() }}</strong>
+                sesi penilaian.
+
+            </div>
+
+            <div class="mb-2">
+
+                {{ $scoreSessions->onEachSide(1)->links('pagination::bootstrap-4') }}
+
+            </div>
 
         </div>
     @endif
+
+    </div>
 
 </div>
 
 
 {{-- Modal Input Nilai --}}
-@foreach ($classroom->scoreSessions as $session)
+@foreach ($scoreSessions as $session)
     @include('classrooms.partials.score-input-modal')
 @endforeach
 

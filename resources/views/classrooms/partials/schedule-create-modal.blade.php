@@ -17,6 +17,8 @@
                         Tambah Jadwal
                     </h5>
 
+                    <input type="hidden" name="schedule_page" value="{{ $schedules->currentPage() }}">
+
                     <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
 
                         <span aria-hidden="true">&times;</span>

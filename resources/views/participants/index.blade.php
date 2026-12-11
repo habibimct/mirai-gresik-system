@@ -476,7 +476,13 @@
                                         </button>
 
                                         {{-- PROGRAM --}}
-                                        <a href="{{ route('participants.programs.index', $participant) }}"
+                                        <a href="{{ route('participants.programs.index', [
+                                            'participant' => $participant->id,
+                                            'from_participants' => 1,
+                                            'return_page' => $participants->currentPage(),
+                                            'return_search' => request('search'),
+                                            'return_status' => request('status'),
+                                        ]) }}"
                                             class="btn btn-primary btn-sm" title="Program">
 
                                             <i class="fas fa-graduation-cap"></i>
@@ -498,6 +504,11 @@
 
                                                 @csrf
                                                 @method('DELETE')
+
+                                                <input type="hidden" name="page"
+                                                    value="{{ $participants->currentPage() }}">
+                                                <input type="hidden" name="search" value="{{ request('search') }}">
+                                                <input type="hidden" name="status" value="{{ request('status') }}">
 
                                                 <button type="submit" class="btn btn-danger btn-sm" title="Hapus"
                                                     onclick="return confirm('Yakin ingin menghapus peserta ini?')">
@@ -605,26 +616,24 @@
         @endif
     </div>
 
-{{-- =========================================================
+    {{-- =========================================================
      MODAL PESERTA
 ========================================================== --}}
 
-{{-- CREATE --}}
-@include('participants.partials.create-modal')
+    {{-- CREATE --}}
+    @include('participants.partials.create-modal')
 
 
-{{-- EDIT DAN SHOW --}}
-@foreach ($participants as $participant)
+    {{-- EDIT DAN SHOW --}}
+    @foreach ($participants as $participant)
+        @include('participants.partials.edit-modal', [
+            'participant' => $participant,
+        ])
 
-    @include('participants.partials.edit-modal', [
-        'participant' => $participant
-    ])
-
-    @include('participants.partials.show-modal', [
-        'participant' => $participant
-    ])
-
-@endforeach
+        @include('participants.partials.show-modal', [
+            'participant' => $participant,
+        ])
+    @endforeach
 
 @stop
 
@@ -693,66 +702,64 @@
 
 @section('js')
 
-<script>
-    $(document).ready(function () {
+    <script>
+        $(document).ready(function() {
 
-        // Buka kembali modal jika validasi gagal
-        @if ($errors->any())
+            // Buka kembali modal jika validasi gagal
+            @if ($errors->any())
 
-            const formContext = @json(old('form_context'));
-            const participantId = @json(old('participant_id'));
+                const formContext = @json(old('form_context'));
+                const participantId = @json(old('participant_id'));
 
-            if (formContext === 'edit' && participantId) {
+                if (formContext === 'edit' && participantId) {
 
-                $('#editParticipantModal-' + participantId).modal('show');
+                    $('#editParticipantModal-' + participantId).modal('show');
 
-            } else if (formContext === 'create') {
+                } else if (formContext === 'create') {
 
-                $('#createParticipantModal').modal('show');
+                    $('#createParticipantModal').modal('show');
 
+                }
+            @endif
+
+        });
+
+
+        // Simpan tombol yang membuka modal
+        $(document).on('show.bs.modal', '.modal', function(event) {
+
+            $(this).data(
+                'modal-trigger',
+                event.relatedTarget || document.activeElement
+            );
+
+        });
+
+
+        // Lepaskan fokus sebelum modal ditutup
+        $(document).on('hide.bs.modal', '.modal', function() {
+
+            const activeElement = document.activeElement;
+
+            if (activeElement && this.contains(activeElement)) {
+                activeElement.blur();
             }
 
-        @endif
-
-    });
+        });
 
 
-    // Simpan tombol yang membuka modal
-    $(document).on('show.bs.modal', '.modal', function (event) {
+        // Kembalikan fokus setelah modal ditutup
+        $(document).on('hidden.bs.modal', '.modal', function() {
 
-        $(this).data(
-            'modal-trigger',
-            event.relatedTarget || document.activeElement
-        );
+            const trigger = $(this).data('modal-trigger');
 
-    });
+            if (trigger && document.contains(trigger)) {
+                trigger.focus();
+            }
 
+            $(this).removeData('modal-trigger');
 
-    // Lepaskan fokus sebelum modal ditutup
-    $(document).on('hide.bs.modal', '.modal', function () {
-
-        const activeElement = document.activeElement;
-
-        if (activeElement && this.contains(activeElement)) {
-            activeElement.blur();
-        }
-
-    });
-
-
-    // Kembalikan fokus setelah modal ditutup
-    $(document).on('hidden.bs.modal', '.modal', function () {
-
-        const trigger = $(this).data('modal-trigger');
-
-        if (trigger && document.contains(trigger)) {
-            trigger.focus();
-        }
-
-        $(this).removeData('modal-trigger');
-
-    });
-
-</script>
+        });
+    </script>
 
 @stop

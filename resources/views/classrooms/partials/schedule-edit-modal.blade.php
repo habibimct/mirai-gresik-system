@@ -1,4 +1,4 @@
-@foreach ($classroom->schedules as $schedule)
+@foreach ($schedules as $schedule)
     <div class="modal fade" id="editSchedule{{ $schedule->id }}" tabindex="-1" role="dialog"
         aria-labelledby="editScheduleLabel{{ $schedule->id }}" aria-hidden="true">
 
@@ -20,6 +20,8 @@
                             Edit Jadwal
 
                         </h5>
+
+                        <input type="hidden" name="schedule_page" value="{{ $schedules->currentPage() }}">
 
                         <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
 
@@ -95,7 +97,7 @@
 
                         </div>
 
-                        
+
                         {{-- Waktu --}}
                         <div class="form-group">
 

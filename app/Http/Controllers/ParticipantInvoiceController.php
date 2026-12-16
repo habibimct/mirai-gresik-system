@@ -239,6 +239,7 @@ class ParticipantInvoiceController extends Controller
     }
 
 
+
     public function unfinalize(ParticipantInvoice $participantInvoice)
     {
         $result = DB::transaction(function () use ($participantInvoice) {
@@ -248,29 +249,53 @@ class ParticipantInvoiceController extends Controller
                 ->firstOrFail();
 
             if (! $invoice->is_final) {
-                return 'already_draft';
+                return [
+                    'status' => 'already_draft',
+                    'payment_count' => $invoice->payments()->count(),
+                    'paid_amount' => (float) $invoice->paid_amount,
+                ];
             }
 
-            // Invoice yang sudah memiliki pembayaran tidak boleh dibatalkan final.
-            if ($invoice->payments()->exists() || (float) $invoice->paid_amount > 0) {
-                throw ValidationException::withMessages([
-                    'invoice' => 'Invoice tidak dapat dibatalkan final karena sudah memiliki pembayaran. Gunakan prosedur penyesuaian tagihan.',
-                ]);
-            }
+            // Catat pembayaran yang sudah ada.
+            // Riwayat pembayaran tidak dihapus atau diubah.
+            $paymentCount = $invoice->payments()->count();
+            $paidAmount = (float) $invoice->paid_amount;
 
+            // Hanya membuka kembali status final invoice.
             $invoice->update([
                 'is_final' => false,
             ]);
 
-            return 'success';
+            return [
+                'status' => 'success',
+                'payment_count' => $paymentCount,
+                'paid_amount' => $paidAmount,
+            ];
         });
 
-        if ($result === 'already_draft') {
-            return back()->with('warning', 'Invoice tersebut sudah berstatus draft.');
+        if ($result['status'] === 'already_draft') {
+            return back()->with(
+                'warning',
+                'Invoice tersebut sudah berstatus draft.'
+            );
         }
 
-        return back()->with('success', 'Finalisasi invoice berhasil dibatalkan. Invoice sekarang berstatus draft dan dapat diedit kembali.');
+        $paymentInfo = '';
+
+        if ($result['payment_count'] > 0 || $result['paid_amount'] > 0) {
+            $paymentInfo = ' Riwayat pembayaran tetap dipertahankan sebanyak ' .
+                $result['payment_count'] .
+                ' transaksi dengan total Rp ' .
+                number_format($result['paid_amount'], 0, ',', '.') . '.';
+        }
+
+        return back()->with(
+            'success',
+            'Finalisasi invoice berhasil dibatalkan. Invoice sekarang berstatus draft dan dapat diperbarui kembali.' .
+                $paymentInfo
+        );
     }
+
 
     // Tambahkan method ini di dalam class ParticipantInvoiceController.
     public function updatePaymentButtonSetting(Request $request)
